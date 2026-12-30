@@ -1,7 +1,7 @@
 ---
 name: adonis-bpmn-ko
 description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO). Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
-license: MIT, siehe LICENSE
+license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 ---
 
@@ -56,7 +56,7 @@ Auf jedem Weg erhält der Nutzer am Ende eine BPMN-2.0-Datei. Eine Mermaid-Skizz
 python3 <Skill-Ordner>/scripts/erstelle_modell.py <Schrittliste.txt> --ordner <Zielordner>
 ```
 
-Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mit dem Diagramm und prüft das Modell. Schreibe XML, IDs, Koordinaten oder HTML nicht selbst.
+Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mit dem Diagramm und prüft das Modell. Schreibe XML, IDs, Koordinaten oder HTML nicht selbst. Liegt die Bibliothek bpmn-js in `assets/bpmn-js` bei, setzt das Skript sie in die Seite ein, und das Diagramm erscheint wie auf bpmn.io. Lies die Dateien in diesem Ordner nicht, sie sind sehr groß. Das bpmn.io-Logo im Diagramm muss laut Lizenz sichtbar bleiben.
 
 **Zielordner:** In Claude Chat `/mnt/user-data/outputs`. In einem Projektordner `Create_BPMN`, sofern der Nutzer keinen anderen Ort nennt. Vorhandene Dateien überschreibt das Skript nur mit `--ersetzen`. Nutze das nur für Dateien, die du in dieser Unterhaltung erstellt hast, oder auf ausdrücklichen Wunsch.
 
@@ -76,7 +76,7 @@ Das Skript prüft die Form. Kontrolliere selbst, ob alle Schritte enthalten sind
 - **Claude Chat:** Stelle beide Dateien mit dem Werkzeug zum Bereitstellen von Dateien in den Chat, die `.html`-Seite zuerst, damit das Diagramm neben dem Chat aufgeht. Verweise den Nutzer nicht auf `ko_werkzeug.html`.
 - **Claude Code, Codex, Cursor:** Nenne die Pfade. Die `.html`-Seite öffnet der Nutzer im Browser.
 
-Die Seite ist eine vereinfachte Darstellung, in ADONIS können Farben und Schrift abweichen.
+Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und Schrift abweichen.
 
 ## Schritt 4: Übergeben
 

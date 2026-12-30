@@ -19,7 +19,11 @@ button:hover { background: #eef2f7; }
 .oben { align-items: flex-start; }
 .unten { align-items: flex-end; }
 .links { justify-content: flex-start; text-align: left; }
+body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
+.bpmnio #bild { flex: 1 0 200px; padding: 0; overflow: hidden; }
+.bpmnio #text { flex: none; }
 </style>
+<!--%%BPMN_JS%%-->
 </head>
 <body>
 <header>
@@ -150,14 +154,66 @@ button:hover { background: #eef2f7; }
     return "ADONIS_KO_" + titel.replace(/[äöüÄÖÜß]/g, function (z) { return u[z]; }).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") + ".bpmn";
   }
 
+  // Darstellung mit bpmn-js, falls die Bibliothek in die Seite eingesetzt wurde.
+  // Das bpmn.io-Logo unten rechts muss laut Lizenz vollständig sichtbar bleiben.
+  function zeichneMitBpmnJs() {
+    document.body.className = "bpmnio";
+    var viewer = new window.BpmnJS({ container: bild });
+    return viewer.importXML(mitBeschriftung()).then(function () {
+      var canvas = viewer.get("canvas");
+      viewer.get("elementRegistry").forEach(function (e, gfx) {
+        var d = e.businessObject && e.businessObject.documentation;
+        if (!d || !d.length) return;
+        var t = document.createElementNS(SVG, "title");
+        t.textContent = e.businessObject.name + "\n\n" + d[0].text;
+        gfx.insertBefore(t, gfx.firstChild);
+      });
+      var titel = canvas.getRootElement().businessObject.name || "BPMN-Modell";
+      $("titel").textContent = document.title = titel;
+      var passe = function () { canvas.zoom(canvas.zoom("fit-viewport", "auto") * 0.96, "auto"); };
+      window.addEventListener("resize", function () { canvas.resized(); passe(); });
+      $("kleiner").onclick = function () { canvas.zoom(canvas.zoom() / 1.25); };
+      $("groesser").onclick = function () { canvas.zoom(canvas.zoom() * 1.25); };
+      $("breite").onclick = passe;
+      ansicht = { titel: titel };
+      passe();
+    });
+  }
+  // Nur für die Anzeige: Namen der Nachrichten neben statt auf die Linie setzen
+  function mitBeschriftung() {
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (alle(doc, "parsererror").length) return xml;
+    var namen = {};
+    alle(doc, "messageFlow").forEach(function (m) { namen[m.getAttribute("id")] = m.getAttribute("name"); });
+    alle(doc, "BPMNEdge").forEach(function (k) {
+      if (!namen[k.getAttribute("bpmnElement")] || alle(k, "BPMNLabel").length) return;
+      var p = alle(k, "waypoint").map(function (w) { return [zahl(w, "x"), zahl(w, "y")]; }), best = 1;
+      if (p.length < 2) return;
+      for (var i = 2; i < p.length; i++)
+        if (Math.abs(p[i][1] - p[i - 1][1]) > Math.abs(p[best][1] - p[best - 1][1])) best = i;
+      var l = doc.createElementNS("http://www.omg.org/spec/BPMN/20100524/DI", "bpmndi:BPMNLabel");
+      var b = doc.createElementNS("http://www.omg.org/spec/DD/20100524/DC", "omgdc:Bounds");
+      var w = { x: p[best][0] + 8, y: (p[best][1] + p[best - 1][1]) / 2 - 20, width: 100, height: 40 };
+      for (var n in w) b.setAttribute(n, w[n]);
+      l.appendChild(b);
+      k.appendChild(l);
+    });
+    return new XMLSerializer().serializeToString(doc);
+  }
+
   var ansicht;
-  try {
-    ansicht = zeichne();
-  } catch (f) {
-    var hinweis = document.createElement("p");
-    hinweis.className = "fehler";
-    hinweis.textContent = "Das Diagramm kann nicht dargestellt werden. " + f.message;
-    bild.appendChild(hinweis);
+  function zeichneEinfach() {
+    document.body.className = "";
+    bild.textContent = "";
+    try {
+      ansicht = zeichne();
+    } catch (f) {
+      var hinweis = document.createElement("p");
+      hinweis.className = "fehler";
+      hinweis.textContent = "Das Diagramm kann nicht dargestellt werden. " + f.message;
+      bild.appendChild(hinweis);
+    }
+    einpassen();
   }
   var faktor = 1;
   function groesse(f) {
@@ -174,6 +230,7 @@ button:hover { background: #eef2f7; }
     t.value = xml;
     t.hidden = !t.hidden;
     $("zeigen").textContent = t.hidden ? "BPMN-Text anzeigen" : "BPMN-Text ausblenden";
+    window.dispatchEvent(new Event("resize"));
     if (!t.hidden) { t.focus(); t.select(); }
   };
   $("laden").onclick = function () {
@@ -184,7 +241,11 @@ button:hover { background: #eef2f7; }
     a.click();
     a.remove();
   };
-  einpassen();
+  if (window.BpmnJS) {
+    var versuch;
+    try { versuch = zeichneMitBpmnJs(); } catch (f) { versuch = Promise.reject(f); }
+    versuch.catch(zeichneEinfach);
+  } else zeichneEinfach();
 }());
 </script>
 </body>

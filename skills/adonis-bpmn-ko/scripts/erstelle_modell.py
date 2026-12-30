@@ -8,7 +8,9 @@ Exit-Code:   0 = erstellt, 1 = Fehler in der Schrittliste oder beim Schreiben
 Aufbau der Schrittliste: references/schrittliste.md. Regeln und Layout entsprechen
 assets/ko_werkzeug.html, Änderungen immer in beiden Dateien vornehmen.
 Das BPMN-Modell entsteht ohne weitere Dateien. Für die Diagrammseite wird
-assets/vorschau.html benötigt, für die Prüfung scripts/pruefe_bpmn.py.
+assets/vorschau.html benötigt, für die Prüfung scripts/pruefe_bpmn.py. Liegt die
+Bibliothek bpmn-js in assets/bpmn-js, zeichnet sie das Diagramm wie auf bpmn.io,
+sonst nutzt die Seite ihre einfache Darstellung.
 """
 import argparse
 import re
@@ -226,6 +228,17 @@ def bpmn(m):
     return "\n".join(z)
 
 
+def bpmn_js():
+    """Bibliothek samt Lizenztext zum Einsetzen in die Seite, leer wenn sie fehlt."""
+    ordner = SKILL / "assets" / "bpmn-js"
+    try:
+        code, stil, lizenz = ((ordner / n).read_text(encoding="utf-8") for n in
+                              ("bpmn-navigated-viewer.production.min.js", "bpmn-js.css", "LICENSE"))
+    except OSError:
+        return ""
+    return f"<!--\nbpmn-js\n{lizenz}-->\n<style>\n{stil}</style>\n<script>\n{code}\n</script>"
+
+
 def dateiname(titel):
     for a, b in zip("äöüÄÖÜß", ("ae", "oe", "ue", "Ae", "Oe", "Ue", "ss")):
         titel = titel.replace(a, b)
@@ -251,8 +264,11 @@ def main():
         print(f"BPMN-Datei:    {ziel.resolve()}")
         vorlage = SKILL / "assets" / "vorschau.html"
         if vorlage.is_file():
-            seite.write_text(vorlage.read_text(encoding="utf-8").replace("%%BPMN%%", inhalt), encoding="utf-8")
+            bibliothek = bpmn_js()
+            html = vorlage.read_text(encoding="utf-8").replace("%%BPMN%%", inhalt)
+            seite.write_text(html.replace("<!--%%BPMN_JS%%-->", bibliothek), encoding="utf-8")
             print(f"Diagrammseite: {seite.resolve()}")
+            print("Darstellung:   " + ("bpmn-js (bpmn.io)" if bibliothek else "einfach, assets/bpmn-js fehlt"))
         else:
             print("Diagrammseite nicht erstellt: assets/vorschau.html liegt nicht neben dem Skript.")
     except (Listenfehler, OSError, UnicodeDecodeError) as e:

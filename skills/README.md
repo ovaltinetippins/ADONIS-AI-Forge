@@ -53,3 +53,10 @@ Ohne Codeausführung schreibt der Skill eine kurze Schrittliste. Daraus werden D
 
 - **Seite:** [ko_werkzeug.html](adonis-bpmn-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet.
 - **TypingMind-Plugin:** [ko-modell.json](../plugins/typingmind/ko-modell.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm soll dann direkt im Chat erscheinen.
+
+## Darstellung mit bpmn-js
+
+Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bpmn-js) 18.33.1 das Diagramm wie auf bpmn.io. Die Bibliothek liegt unter `adonis-bpmn-ko/assets/bpmn-js` und wird in jede Diagrammseite eingesetzt, die Seite lädt nichts aus dem Internet.
+
+- bpmn-js hat eine [eigene Lizenz](adonis-bpmn-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
+- Fehlt der Ordner `assets/bpmn-js`, nutzt die Seite eine einfache eigene Darstellung. Die BPMN-Datei ist in beiden Fällen gleich.
