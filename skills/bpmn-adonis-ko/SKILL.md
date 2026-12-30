@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "3.1"
+  version: "3.2"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 3.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 3.2. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -74,14 +74,8 @@ Das Skript prüft die Form. Kontrolliere selbst, ob alle Schritte enthalten sind
 
 ## Schritt 3: Diagramm zeigen
 
-Übergib beide Dateien so, dass der Nutzer sie öffnen und herunterladen kann:
-
-- **Claude Chat:** Die App öffnet die zuletzt bereitgestellte Datei neben dem Chat. Für `.bpmn` gibt es dort keine Vorschau, deshalb kommt die `.html`-Seite immer zuletzt. Rufe das Werkzeug zum Bereitstellen von Dateien zweimal nacheinander auf:
-  1. nur mit der `.bpmn`-Datei
-  2. danach nur mit der `.html`-Seite, als letzter Datei der Antwort
-
-  Verweise den Nutzer nicht auf `ko_werkzeug.html`.
-- **Claude Code, Codex, Cursor:** Nenne die Pfade. Die `.html`-Seite öffnet der Nutzer im Browser.
+- **Claude Chat:** Stelle mit dem Werkzeug zum Bereitstellen von Dateien nur die `.html`-Seite in den Chat, damit das Diagramm neben dem Chat aufgeht. Die `.bpmn`-Datei stellst du nicht dazu, denn für sie gibt es dort keine Vorschau. Sage dem Nutzer in einer Zeile: Die BPMN-Datei speichert er auf der Seite mit "BPMN-Datei speichern", auf Wunsch stellst du sie auch direkt bereit. Bittet er darum, stelle sie bereit. Verweise den Nutzer nicht auf `ko_werkzeug.html`.
+- **Claude Code, Codex, Cursor:** Nenne die Pfade beider Dateien. Die `.html`-Seite öffnet der Nutzer im Browser.
 
 Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und Schrift abweichen.
 
