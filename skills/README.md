@@ -60,3 +60,7 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 
 - bpmn-js hat eine [eigene Lizenz](adonis-bpmn-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
 - Fehlt der Ordner `assets/bpmn-js`, nutzt die Seite eine einfache eigene Darstellung. Die BPMN-Datei ist in beiden Fällen gleich.
+
+## Paket für Agensi
+
+Bei Agensi läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen. `python3 skills/baue_agensi.py adonis-bpmn-ko-agensi.zip` baut deshalb eine eigene ZIP: Die Diagrammseite steckt dort im Skript `erstelle_modell.py`, bpmn-js entfällt, und die Seite nutzt die einfache Darstellung.

@@ -7,15 +7,17 @@ Exit-Code:   0 = erstellt, 1 = Fehler in der Schrittliste oder beim Schreiben
 
 Aufbau der Schrittliste: references/schrittliste.md. Regeln und Layout entsprechen
 assets/ko_werkzeug.html, Änderungen immer in beiden Dateien vornehmen.
-Das BPMN-Modell entsteht ohne weitere Dateien. Für die Diagrammseite wird
-assets/vorschau.html benötigt, für die Prüfung scripts/pruefe_bpmn.py. Liegt die
-Bibliothek bpmn-js in assets/bpmn-js, zeichnet sie das Diagramm wie auf bpmn.io,
-sonst nutzt die Seite ihre einfache Darstellung.
+Die Diagrammseite entsteht aus assets/vorschau.html oder, wenn das Skript allein
+läuft, aus der eingebetteten VORLAGE. Liegt die Bibliothek bpmn-js in
+assets/bpmn-js, zeichnet sie das Diagramm wie auf bpmn.io, sonst nutzt die Seite
+ihre einfache Darstellung. Fehlt scripts/pruefe_bpmn.py neben dem Skript, läuft
+nur eine Kurzprüfung, und das Skript nennt den Befehl für die vollständige.
 """
 import argparse
 import re
 import sys
 import uuid
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -23,6 +25,8 @@ SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
+# Inhalt von assets/vorschau.html, wird von skills/baue_agensi.py eingesetzt
+VORLAGE = ""
 
 
 class Listenfehler(Exception):
@@ -239,6 +243,38 @@ def bpmn_js():
     return f"<!--\nbpmn-js\n{lizenz}-->\n<style>\n{stil}</style>\n<script>\n{code}\n</script>"
 
 
+def vorlage_lesen():
+    try:
+        return (SKILL / "assets" / "vorschau.html").read_text(encoding="utf-8")
+    except OSError:
+        return VORLAGE
+
+
+def kurzpruefung(inhalt):
+    """Prüft XML, IDs, Verweise und Diagrammdaten, falls pruefe_bpmn.py fehlt."""
+    try:
+        elemente = list(ET.fromstring(inhalt.encode("utf-8")).iter())
+    except ET.ParseError as e:
+        return [f"kein gültiges XML: {e}"]
+    ids = [e.get("id") for e in elemente if e.get("id")]
+    bekannt, fehler = set(ids), []
+    if len(ids) != len(bekannt):
+        fehler.append("IDs sind doppelt vergeben")
+    for e in elemente:
+        art = e.tag.rsplit("}", 1)[-1]
+        ziele = [e.get(k) for k in ("sourceRef", "targetRef", "processRef", "bpmnElement") if e.get(k)]
+        if art == "flowNodeRef":
+            ziele.append((e.text or "").strip())
+        fehler += [f"{art}: Verweis {z} zeigt ins Leere" for z in ziele if z not in bekannt]
+    gezeichnet = {e.get("bpmnElement") for e in elemente if e.get("bpmnElement")}
+    for e in elemente:
+        art = e.tag.rsplit("}", 1)[-1]
+        if (art in ("participant", "lane", "task", "sequenceFlow", "messageFlow") or art.endswith("Event")) \
+                and e.get("id") not in gezeichnet:
+            fehler.append(f"{art} {e.get('name') or e.get('id')} fehlt im Diagramm")
+    return fehler
+
+
 def dateiname(titel):
     for a, b in zip("äöüÄÖÜß", ("ae", "oe", "ue", "Ae", "Oe", "Ue", "ss")):
         titel = titel.replace(a, b)
@@ -262,15 +298,15 @@ def main():
         args.ordner.mkdir(parents=True, exist_ok=True)
         ziel.write_text(inhalt, encoding="utf-8")
         print(f"BPMN-Datei:    {ziel.resolve()}")
-        vorlage = SKILL / "assets" / "vorschau.html"
-        if vorlage.is_file():
+        vorlage = vorlage_lesen()
+        if vorlage:
             bibliothek = bpmn_js()
-            html = vorlage.read_text(encoding="utf-8").replace("%%BPMN%%", inhalt)
+            html = vorlage.replace("%%BPMN%%", inhalt)
             seite.write_text(html.replace("<!--%%BPMN_JS%%-->", bibliothek), encoding="utf-8")
             print(f"Diagrammseite: {seite.resolve()}")
-            print("Darstellung:   " + ("bpmn-js (bpmn.io)" if bibliothek else "einfach, assets/bpmn-js fehlt"))
+            print("Darstellung:   " + ("bpmn-js (bpmn.io)" if bibliothek else "einfach"))
         else:
-            print("Diagrammseite nicht erstellt: assets/vorschau.html liegt nicht neben dem Skript.")
+            print("Diagrammseite nicht erstellt: assets/vorschau.html fehlt.")
     except (Listenfehler, OSError, UnicodeDecodeError) as e:
         sys.exit(str(e))
 
@@ -279,8 +315,12 @@ def main():
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import pruefe_bpmn
         return pruefe_bpmn.main([str(ziel)])
-    print("Nicht geprüft: pruefe_bpmn.py liegt nicht neben dem Skript.")
-    return 0
+    fehler = kurzpruefung(inhalt)
+    for f in fehler:
+        print(f"  FEHLER   {f}")
+    print(f"Kurzprüfung:   {len(fehler)} Fehler")
+    print(f'Noch nötig:    vollständige Prüfung mit scripts/pruefe_bpmn.py "{ziel.resolve()}"')
+    return 1 if fehler else 0
 
 
 if __name__ == "__main__":

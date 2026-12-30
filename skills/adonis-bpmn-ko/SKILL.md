@@ -61,6 +61,7 @@ Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mi
 **Zielordner:** In Claude Chat `/mnt/user-data/outputs`. In einem Projektordner `Create_BPMN`, sofern der Nutzer keinen anderen Ort nennt. Vorhandene Dateien überschreibt das Skript nur mit `--ersetzen`. Nutze das nur für Dateien, die du in dieser Unterhaltung erstellt hast, oder auf ausdrücklichen Wunsch.
 
 - Meldet das Skript einen Fehler in der Schrittliste, korrigiere die genannte Zeile und starte es erneut.
+- Meldet das Skript „Noch nötig“, lief es ohne die anderen Dateien des Skills. Führe dann den genannten Befehl mit [scripts/pruefe_bpmn.py](scripts/pruefe_bpmn.py) aus, bevor du das Modell übergibst.
 - **FEHLER** aus der Prüfung beheben. **WARNUNG** bewerten und beheben oder dem Nutzer begründen.
 - Fehlt die Diagrammseite, setze den Inhalt der `.bpmn`-Datei per Befehl anstelle von `%%BPMN%%` in [assets/vorschau.html](assets/vorschau.html) ein.
 - Lässt sich Python nicht ausführen, wechsle zum Chat-Weg.
