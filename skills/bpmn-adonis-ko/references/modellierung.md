@@ -21,7 +21,7 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 | LaneSet | `laneSet_[UUID]` |
 | Verweis auf ein Dokument | `dataObjectReference_[UUID]`, das zugehörige `dataObject` hat `_` und dieselbe UUID |
 | Ein- und Ausgabe in `ioSpecification` | `dataInput_[UUID]`, `dataOutput_[UUID]` mit der UUID der Verbindung |
-| Participant, Lane, Aufgabe, Ereignis, Datenspeicher und alle Verbindungen | `_[UUID]` |
+| Participant, Lane, Aufgabe, Ereignis und alle Verbindungen | `_[UUID]` |
 
 ## Prozess und Lanes
 
@@ -40,7 +40,7 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 - **Nachricht senden:** Aufgabe (außer `receiveTask`) oder `intermediateThrowEvent` mit `messageEventDefinition`. `sendTask` und `receiveTask` haben immer einen Nachrichtenfluss.
 - **Frist:** `intermediateCatchEvent` mit `timerEventDefinition`. Sie liegt im Ablauf, nicht am Rand einer Aufgabe.
 - **Dokument:** `dataObjectReference` mit eigenem `dataObject`, beide mit Namen. Die Aufgabe erhält `ioSpecification` und eine `dataInputAssociation` (Dokument zur Aufgabe) oder `dataOutputAssociation` (Aufgabe zum Dokument). Der Aufbau folgt einem ADONIS-Export.
-- **Datenspeicher:** `dataStoreReference`, verbunden wie ein Dokument.
+- **Dokumentfluss:** Ein Dokument steht je Pool möglichst nur einmal, mit `dataOutputAssociation` von der erzeugenden und `dataInputAssociation` zur verarbeitenden Aufgabe. Liegen sie weit auseinander, zeigt ein zweites `dataObjectReference` auf dasselbe `dataObject`. Der Status steht im Namen des Verweises, z. B. "Antrag [geprüft]".
 - **Lane-Wechsel (Pflicht):** Geht der Ablauf im selben Pool in eine andere Lane über, steht dort zuerst ein `intermediateThrowEvent` ohne Ereignisdefinition. Es beschreibt den übergebenen Zustand mit Objekt und Partizip Perfekt: "Antrag geprüft". Es entfällt, wenn das erste Element der neuen Lane bereits ein Ereignis ist.
 - **Sequenzflüsse:** nur innerhalb eines Pools. Jedes Element hat höchstens einen eingehenden und einen ausgehenden Fluss, und beide stehen auch als `incoming` und `outgoing` im Element.
 - **Keine Gateways** und keine parallelen Zweige.
@@ -61,14 +61,13 @@ Alle Angaben in Pixeln.
 |---|---|
 | Task | 151 × 76 |
 | Ereignis | 36 × 36 |
-| Dokument | 48 × 56, Name 90 breit |
-| Datenspeicher | 50 × 50, Name 90 breit |
+| Dokument | 48 × 56, Name 100 breit |
 | Beschriftung eines Ereignisses | 100 × 40, unter dem Ereignis; darüber, wenn von unten eine Verbindung ankommt |
 
 **Pools und Lanes**
 
 - Kunde: x=10, y=0, Höhe 380. Organisation: x=10, y=390, also 10 Abstand. Mehrere Lanes beim Kunden verschieben die Organisation entsprechend.
-- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190, mit Dokumenten oder Datenspeichern 260. Poolhöhe = Summe der Lanehöhen.
+- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190, mit Dokumenten 260. Die unterste Lane des Kunden ist mit Dokumenten 380 hoch. Poolhöhe = Summe der Lanehöhen.
 - Beide Pools gleich breit: mindestens 1830, sonst rechter Rand des letzten Elements + 90.
 - Pools und Lanes mit `isHorizontal="true"`.
 
@@ -78,10 +77,10 @@ Alle Angaben in Pixeln.
 |---|---|---|---|
 | 380 | +152 | +172 | +190 |
 | 190 | +57 | +77 | +95 |
-| 260, Kunde | +127 | +147 | +165 |
-| 260, Organisation | +57 | +77 | +95 |
+| 260 | +57 | +77 | +95 |
+| 380, unterste Lane des Kunden mit Dokumenten | +57 | +77 | +95 |
 
-Dokumente und Datenspeicher stehen beim Kunden über und in der Organisation unter der Aufgabe, 24 Abstand. So bleiben die Nachrichten zwischen den Pools frei.
+Dokumente stehen in beiden Pools unter der Aufgabe, 24 Abstand, nie auf der Linie einer Nachricht. ADONIS setzt den Namen immer unter das Symbol, über der Aufgabe wäre die Verbindung deshalb verdeckt.
 
 **Waagerechte Lage**
 

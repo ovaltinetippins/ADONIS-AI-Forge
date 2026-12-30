@@ -31,7 +31,7 @@ foreignObject{overflow:visible}
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
 <button id="zeichnen">Diagramm zeichnen</button>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.1</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.2</p>
 <script type="text/plain" id="schritte">
 %%SCHRITTE%%
 </script>
@@ -84,7 +84,7 @@ function lesen(text) {
   const poolZu = name => poolVon(name) || fehler((name ? 'Lane "' + name + '" ist nicht angelegt' : "Lane fehlt")
     + ". Vorhanden: " + pools.flatMap(p => p.lanes.map(l => l.name)).join(", "));
   // unter: Element, von dem die Linie senkrecht ankommt; spalte: eigene Spalte statt genau darunter
-  const neu = (typ, lane, name, doku, unter, spalte, anhang = []) => {
+  const neu = (typ, lane, name, doku, unter, spalte, plan) => {
     const aufgabe = Object.values(TYPEN).includes(typ);
     const pool = poolZu(lane), l = laneVon(pool, lane), vor = pool.letzter;
     if (!name) fehler("Name fehlt");
@@ -96,19 +96,20 @@ function lesen(text) {
     // Platz für die Aufgabe unter einem Ereignis
     if (aufgabe && unter && !spalte && !unter.aufgabe) { unter.x += 58; unter.mx += 58; rechts += 58; }
     const x = unter && !spalte ? unter.mx - halb : rechts + 66;
-    const k = { typ, name, doku, pool, lane: l, vor, unter, b, h, x, mx: x + halb, id: uuid(), fluss: uuid(), aufgabe, zeile: z, anhang: [] };
+    const k = { typ, name, doku, pool, lane: l, vor, unter, b, h, x, mx: x + halb, id: uuid(), fluss: uuid(), aufgabe, zeile: z, dokumente: [], ein: [], aus: [] };
     rechts = Math.max(rechts, x + (spalte && !aufgabe ? 93 : b));
-    // Dokumente und Speicher: erstes Dokument links der Mitte, alles Weitere rechts davon
-    let frei = x + 84, links = true;
-    for (const [art, text, speicher] of anhang) {
-      let mx = x + 24;
-      if (links) links = false;
-      else { mx = frei + 45; frei += 100; }
-      k.anhang.push({ art, name: text, speicher, mx, h: speicher ? 50 : 56,
-        b: speicher ? 50 : 48, id: uuid(), verb: uuid() });
-      const a = k.anhang[k.anhang.length - 1];
-      a.ref = (speicher ? "_" : "dataObjectReference_") + a.id;
-      rechts = Math.max(rechts, frei - 10);
+    // Dokumente stehen unter der Aufgabe: links der Mitte, wenn dort Platz ist, sonst rechts davon.
+    // Von dem Dokument ganz rechts führt eine Linie unter den folgenden Elementen durch zur nächsten Aufgabe.
+    if (plan) {
+      const wege = ["", "oben", "unten"];
+      let frei = x + 84, links = !plan.vonUnten;
+      for (const d of [...plan.dokumente].sort((a, b) => wege.indexOf(a.kanal) - wege.indexOf(b.kanal))) {
+        if (links && d.kanal !== "unten") { d.mx = x + 24; links = false; }
+        else { d.mx = frei + 45; frei += 100; }
+        rechts = Math.max(rechts, frei - 10);
+      }
+      plan.k = k;
+      k.dokumente = plan.dokumente;
     }
     if (vor) vor.nach = k;
     pool.letzter = k;
@@ -126,7 +127,7 @@ function lesen(text) {
       typ = "task";
       hinweise.push("Zeile " + z.nr + ': "' + z.f[1] + '" ist jetzt vom Typ Einfach. Empfangen geht nur direkt nach einer NACHRICHT an dieselbe Lane, wenn der Pool dort schon arbeitet.');
     }
-    return neu(typ, lane, z.f[1], z.f.slice(2).join(" | "), unter, spalte, z.anhang);
+    return neu(typ, lane, z.f[1], z.f.slice(2).join(" | "), unter, spalte, z.plan);
   };
   for (z of zeilen) if (z.art === "KUNDE" || z.art === "ORGANISATION") {
     const name = z.art === "KUNDE" ? "Kunde" : "Organisation", namen = z.f.filter(Boolean);
@@ -160,8 +161,12 @@ function lesen(text) {
       if (f.length > 1 && poolVon(f[0])) f = f.slice(1);
       if (!letzte || !f.length) fehler(z.art + " " + (letzte ? "braucht einen Namen" : "steht vor der ersten AUFGABE, gehört aber direkt hinter eine"));
       if (letzte.anhang.length > 3) fehler("Zu einer AUFGABE passen höchstens vier Zeilen EINGABE und AUSGABE");
+      if (f.slice(1).join(" ").toLowerCase().includes("speicher")) {
+        hinweise.push("Zeile " + z.nr + ': "' + f[0] + '" weggelassen. Datenspeicher kann dieser Skill nicht darstellen.');
+        continue;
+      }
       if (f[0].length > 40) fehler("Der Name ist zu lang, höchstens 40 Zeichen");
-      letzte.anhang.push([z.art, f[0], f.slice(1).join(" ").toLowerCase().includes("speicher")]);
+      letzte.anhang.push([z.art, f[0], z.nr]);
       continue;
     }
     ablauf.push(z);
@@ -189,6 +194,65 @@ function lesen(text) {
     const danach = folge.findIndex((f, j) => j > i && poolVon(f.f[0]) === poolVon(z.f[0]));
     if (danach > 0 && folge[danach].typ === "receiveTask") z.empfang = folge.splice(danach, 1)[0];
   }
+
+  // Dokumente planen: Jedes steht je Pool möglichst nur einmal, bei der Aufgabe, die es erzeugt. Zur nächsten Aufgabe
+  // führt eine Linie, wenn sie nah genug ist. Sonst steht dort ein zweiter Verweis auf dasselbe Dokument.
+  const aufgaben = folge.map((f, i) => [i, f.art === "NACHRICHT" ? f.empfang : f]).filter(([, a]) => a && a.art === "AUFGABE");
+  for ([, z] of aufgaben) { const pool = poolZu(z.f[0]); z.plan = { pool, lane: laneVon(pool, z.f[0]), dokumente: [], vonUnten: false, eingaenge: [] }; }
+  for (const [i, a] of aufgaben) a.plan.stelle = i;
+  const gezeigt = {}, objekte = {}, schluessel = (plan, name) => plan.pool.name + "|" + gleich(name);
+  // Neues Symbol bei der Aufgabe
+  const zeige = (plan, name) => {
+    const kern = schluessel(plan, name.split(" [")[0]), d = { id: uuid(), name, bei: plan, kanal: "", ziele: [], neu: !(kern in objekte) };
+    d.objekt = objekte[kern] = objekte[kern] || d.id;
+    plan.dokumente.push(d);
+    return gezeigt[schluessel(plan, name)] = d;
+  };
+  // Weg der Linie vom Symbol zur Aufgabe: unten auf Höhe des Symbols, oben zwischen Aufgabe und Symbol
+  const kanal = (d, plan) => {
+    const a = d.bei, dazwischen = folge.slice(a.stelle + 1, plan.stelle).filter(f => poolVon(f.f[0]) === a.pool);
+    if (plan.stelle - a.stelle > 5 || dazwischen.filter(f => f.art === "AUFGABE").length > 1
+      || aufgaben.some(([i, p]) => a.stelle < i && i < plan.stelle && p.plan.lane === a.lane && p.plan.dokumente.length)) return "";
+    const belegt = [...a.dokumente.filter(b => b !== d).map(b => b.kanal), ...plan.eingaenge];
+    return (d.kanal ? [d.kanal] : ["unten", "oben"]).find(weg => !belegt.includes(weg)
+      && (weg === "unten" || !dazwischen.some(f => laneVon(a.pool, f.f[0]) === a.lane))) || "";
+  };
+  for (const [i, a] of aufgaben) for (const [art, name, nr] of [...a.anhang].sort((a, b) => (a[0] === "AUSGABE") - (b[0] === "AUSGABE"))) {
+    const plan = a.plan;
+    let d = gezeigt[schluessel(plan, name)];
+    const verbunden = d && d.ziele.some(([ziel]) => ziel === plan);
+    if (art === "EINGABE") {
+      if (d) {
+        d.genutzt = true;
+        if (verbunden) continue;
+        const weg = d.bei !== plan ? kanal(d, plan) : "";
+        if (weg) {
+          d.kanal = weg;
+          plan.eingaenge.push(weg);
+          plan.vonUnten = plan.vonUnten || plan.pool.lanes.indexOf(plan.lane) <= plan.pool.lanes.indexOf(d.bei.lane);
+          d.ziele.push([plan, uuid()]);
+          continue;
+        }
+      } else if (!folge.slice(0, i + 1).some(f => f.art === "NACHRICHT" && poolVon(f.f[0]) === plan.pool)) {
+        hinweise.push("Zeile " + nr + ': "' + name + '" entsteht in keiner Aufgabe davor und kommt mit keiner NACHRICHT. Ergänze die AUSGABE, die es erzeugt, oder lass es weg.');
+      }
+      if (!d || d.bei !== plan) {
+        d = zeige(plan, name);
+        d.genutzt = true;
+        d.ziele.push([plan, uuid()]);
+      }
+    } else if (d && (d.bei === plan || verbunden)) {
+      hinweise.push("Zeile " + nr + ': "' + name + '" ist hier Eingabe und Ausgabe zugleich. Gib der AUSGABE einen Status, z. B. "' + name + ' [geprüft]".');
+    } else {
+      d = zeige(plan, name);
+      d.quelle = uuid();
+      d.nr = nr;
+      d.genutzt = folge.slice(i + 1, i + 2).some(f => f.art === "NACHRICHT" && poolVon(f.f[0]) !== plan.pool);
+    }
+  }
+  for (const [, a] of aufgaben) for (const d of a.plan.dokumente) if (d.quelle && !d.genutzt)
+    hinweise.push("Zeile " + d.nr + ': "' + d.name + '" verwendet keine spätere Aufgabe. Lass es weg, außer es ist das Ergebnis des Prozesses.');
+
   for (z of folge) {
     const [a, b, ...rest] = z.f, c = rest.join(" | "), pool = poolZu(a), vor = pool.letzter;
     if (z.art === "START") {
@@ -246,10 +310,13 @@ function lesen(text) {
   for (const p of pools) {
     p.y = y;
     for (const l of p.lanes) {
-      // Dokumente und Speicher stehen beim Kunden über, in der Organisation unter der Aufgabe
-      const platz = knoten.some(k => k.lane === l && k.anhang.length) ? 70 : 0;
+      // Gehen aus der Lane mehrere Nachrichten nach unten, brauchen sie Platz zwischen Aufgabe und Dokument
+      l.abstand = p === pools[0] && nachrichten.some(n => n.nummer && n.von.lane === l) ? 46 : 24;
+      const platz = knoten.some(k => k.lane === l && k.dokumente.length) ? 46 + l.abstand : 0;
       l.y = y;
-      [l.h, l.mitte] = p.lanes.length > 1 ? [190 + platz, 95 + (p === pools[0] ? platz : 0)] : [380, 190];
+      [l.h, l.mitte] = p.lanes.length > 1 ? [190 + platz, 95] : [380, 190];
+      // Namen der Nachrichten bleiben unterhalb der Dokumente
+      if (platz && p === pools[0] && l === p.lanes[p.lanes.length - 1]) [l.h, l.mitte] = [332 + 2 * l.abstand, 95];
       y += l.h;
     }
     p.h = y - p.y;
@@ -258,15 +325,19 @@ function lesen(text) {
   for (const k of knoten) {
     k.my = k.lane.y + k.lane.mitte;
     k.y = k.my - k.h / 2;
-    const seite = k.pool === pools[0] ? -1 : 1, kante = k.my + 38 * seite;
-    for (const a of k.anhang) {
-      a.x = a.mx - a.b / 2;
-      a.y = seite > 0 ? kante + 24 : kante - 24 - a.h;
-      a.lh = 14 * Math.min(3, umbruch(a.name, 15));
-      a.ly = seite > 0 ? a.y + a.h + 4 : a.y - 4 - a.lh;
-      a.p = [[a.mx, kante + 24 * seite]];
-      a.p.unshift(...(a.mx > k.x + 143 ? [[k.x + 143, kante], [k.x + 143, kante + 12 * seite], [a.mx, kante + 12 * seite]] : [[a.mx, kante]]));
-      if (a.art === "EINGABE") a.p.reverse();
+  }
+  for (const k of knoten) {
+    const kante = k.my + 38, oben = kante + k.lane.abstand;
+    for (const d of k.dokumente) {
+      const ref = "dataObjectReference_" + d.id;
+      Object.assign(d, { b: 48, h: 56, x: d.mx - 24, y: oben, lh: 14 * Math.min(3, umbruch(d.name, 17)) });
+      const weg = [...(d.mx > k.x + 143 ? [[k.x + 143, kante], [k.x + 143, kante + 12], [d.mx, kante + 12]] : [[d.mx, kante]]), [d.mx, oben]];
+      if (d.quelle) k.aus.push({ id: d.quelle, ref, p: weg });
+      for (const [plan, id] of d.ziele) {
+        const z = plan.k, unten = d.kanal === "unten", y = unten ? oben + 28 : oben - 6, x = z.x + (unten ? 34 : 14);
+        z.ein.push({ id, ref, p: z === k ? [...weg].reverse()
+          : [...(unten ? [[d.x + 48, y]] : [[d.mx + 14, oben], [d.mx + 14, y]]), [x, y], [x, z.my > k.my ? z.y : z.y + 76]] });
+      }
     }
   }
   const senkrecht = (v, z) => v.my < z.my ? [[v.mx, v.y + v.h], [v.mx, z.y]] : [[v.mx, v.y], [v.mx, z.y + z.h]];
@@ -285,8 +356,8 @@ function lesen(text) {
 
 // Ein- und Ausgaben einer Aufgabe, Aufbau wie im ADONIS-Export
 function ioAngaben(ein, aus) {
-  const satz = (tag, liste) => `<${tag.slice(4).toLowerCase()}Set>${liste.map(a => `<${tag}Refs>${tag}_${a.verb}</${tag}Refs>`).join("")}</${tag.slice(4).toLowerCase()}Set>`;
-  return ein.length + aus.length ? "<ioSpecification>" + ein.map(a => `<dataInput id="dataInput_${a.verb}"/>`).join("") + aus.map(a => `<dataOutput id="dataOutput_${a.verb}"/>`).join("")
+  const satz = (tag, liste) => `<${tag.slice(4).toLowerCase()}Set>${liste.map(a => `<${tag}Refs>${tag}_${a.id}</${tag}Refs>`).join("")}</${tag.slice(4).toLowerCase()}Set>`;
+  return ein.length + aus.length ? "<ioSpecification>" + ein.map(a => `<dataInput id="dataInput_${a.id}"/>`).join("") + aus.map(a => `<dataOutput id="dataOutput_${a.id}"/>`).join("")
     + satz("dataInput", ein) + satz("dataOutput", aus) + "</ioSpecification>" : "";
 }
 // anzeige: Namen der Nachrichten neben die Linie setzen, nur für die Darstellung mit bpmn-js
@@ -309,11 +380,11 @@ function bpmn(m, anzeige) {
       + (k.vor ? `<incoming>_${k.fluss}</incoming>` : "") + (k.nach ? `<outgoing>_${k.nach.fluss}</outgoing>` : "")
       + (k.nachricht || k.sendet ? `<messageEventDefinition id="messageEventDefinition_${k.id}"/>` : "")
       + (k.frist ? `<timerEventDefinition id="timerEventDefinition_${k.id}"/>` : "")
-      + ioAngaben(k.anhang.filter(a => a.art === "EINGABE"), k.anhang.filter(a => a.art === "AUSGABE"))
-      + k.anhang.filter(a => a.art === "EINGABE").map(a => `<dataInputAssociation id="_${a.verb}"><sourceRef>${a.ref}</sourceRef><targetRef>dataInput_${a.verb}</targetRef></dataInputAssociation>`).join("")
-      + k.anhang.filter(a => a.art === "AUSGABE").map(a => `<dataOutputAssociation id="_${a.verb}"><sourceRef>dataOutput_${a.verb}</sourceRef><targetRef>${a.ref}</targetRef></dataOutputAssociation>`).join("") + `</${k.typ}>\n`
-      + k.anhang.map(a => a.speicher ? `<dataStoreReference name="${esc(a.name)}" id="${a.ref}"/>\n`
-        : `<dataObjectReference id="${a.ref}" name="${esc(a.name)}" dataObjectRef="_${a.id}"/><dataObject name="${esc(a.name)}" id="_${a.id}"/>\n`).join("");
+      + ioAngaben(k.ein, k.aus)
+      + k.ein.map(a => `<dataInputAssociation id="_${a.id}"><sourceRef>${a.ref}</sourceRef><targetRef>dataInput_${a.id}</targetRef></dataInputAssociation>`).join("")
+      + k.aus.map(a => `<dataOutputAssociation id="_${a.id}"><sourceRef>dataOutput_${a.id}</sourceRef><targetRef>${a.ref}</targetRef></dataOutputAssociation>`).join("") + `</${k.typ}>\n`
+      + k.dokumente.map(d => `<dataObjectReference id="dataObjectReference_${d.id}" name="${esc(d.name)}" dataObjectRef="_${d.objekt}"/>\n`
+        + (d.neu ? `<dataObject name="${esc(d.name.split(" [")[0])}" id="_${d.objekt}"/>\n` : "")).join("");
     for (const f of m.linien) if (f.zu.pool === p) s += `<sequenceFlow sourceRef="_${f.von.id}" targetRef="_${f.zu.id}" id="_${f.id}"/>\n`;
     s += "</process>\n";
   }
@@ -324,9 +395,9 @@ function bpmn(m, anzeige) {
   }
   for (const k of m.knoten) {
     s += shape("_" + k.id, k.x, k.y, k.b, k.h, "", k.aufgabe ? "" : `<bpmndi:BPMNLabel><omgdc:Bounds x="${k.mx - 50}" y="${labelY(k)}" width="100" height="40"/></bpmndi:BPMNLabel>`);
-    for (const a of k.anhang) s += shape(a.ref, a.x, a.y, a.b, a.h, "", `<bpmndi:BPMNLabel><omgdc:Bounds x="${a.mx - 45}" y="${a.ly}" width="90" height="${a.lh}"/></bpmndi:BPMNLabel>`);
+    for (const d of k.dokumente) s += shape("dataObjectReference_" + d.id, d.x, d.y, d.b, d.h, "", `<bpmndi:BPMNLabel><omgdc:Bounds x="${d.mx - 50}" y="${d.y + 60}" width="100" height="${d.lh}"/></bpmndi:BPMNLabel>`);
   }
-  for (const f of [...m.linien, ...m.nachrichten, ...m.knoten.flatMap(k => k.anhang.map(a => ({ id: a.verb, p: a.p })))]) s += `<bpmndi:BPMNEdge bpmnElement="_${f.id}">${f.p.map(([x, y]) => `<omgdi:waypoint x="${x}" y="${y}"/>`).join("")}${anzeige && f.name ? `<bpmndi:BPMNLabel><omgdc:Bounds x="${f.zu.mx + 8}" y="${(f.p[f.p.length - 2][1] + f.p[f.p.length - 1][1]) / 2 - 20}" width="100" height="40"/></bpmndi:BPMNLabel>` : ""}</bpmndi:BPMNEdge>\n`;
+  for (const f of [...m.linien, ...m.nachrichten, ...m.knoten.flatMap(k => [...k.ein, ...k.aus])]) s += `<bpmndi:BPMNEdge bpmnElement="_${f.id}">${f.p.map(([x, y]) => `<omgdi:waypoint x="${x}" y="${y}"/>`).join("")}${anzeige && f.name ? `<bpmndi:BPMNLabel><omgdc:Bounds x="${f.zu.mx + 8}" y="${(f.p[f.p.length - 2][1] + f.p[f.p.length - 1][1]) / 2 - 20}" width="100" height="40"/></bpmndi:BPMNLabel>` : ""}</bpmndi:BPMNEdge>\n`;
   return s + "</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>\n</definitions>\n";
 }
 // Beschriftung über das Ereignis, wenn unten eine Linie ankommt oder abgeht
@@ -356,11 +427,8 @@ function svg(m) {
   for (const f of [...m.linien, ...m.nachrichten]) s += `<polyline points="${f.p.join(" ")}" fill="none" stroke-width="1.5" marker-end="url(#pfeil)"${f.name ? ' stroke-dasharray="7 5"' : ""}/>`
     + (f.name ? text(f.zu.mx + 6, mitte(f.p) - 30, 130, 60, f.name) : "");
   for (const k of m.knoten) {
-    for (const a of k.anhang) {
-      s += `<polyline points="${a.p.join(" ")}" fill="none" stroke-width="1.5" stroke-dasharray="1.5 4" marker-end="url(#pfeil)"/>`
-        + (a.speicher ? `<path d="M${a.x} ${a.y + 7}v36c0 9 50 9 50 0v-36c0 -9 -50 -9 -50 0c0 9 50 9 50 0"/>`
-            : `<path d="M${a.x} ${a.y}h36l12 12v44h-48zM${a.x + 36} ${a.y}v12h12"/>`) + text(a.mx - 53, a.ly, 106, a.lh, a.name);
-    }
+    for (const v of [...k.ein, ...k.aus]) s += `<polyline points="${v.p.join(" ")}" fill="none" stroke-width="1.5" stroke-dasharray="1.5 4" marker-end="url(#pfeil)"/>`;
+    for (const d of k.dokumente) s += `<path d="M${d.x} ${d.y}h36l12 12v44h-48zM${d.x + 36} ${d.y}v12h12"/>` + text(d.mx - 60, d.y + 60, 120, d.lh, d.name);
     if (k.doku) s += `<g><title>${esc(k.doku)}</title><rect x="${k.x}" y="${k.y}" width="151" height="76" rx="8"/><g transform="translate(${k.x + 7} ${k.y + 6})">${SYMBOL[k.typ] || ""}</g>${text(k.x + 4, k.y, 143, 76, k.name)}</g>`;
     else s += `<circle cx="${k.mx}" cy="${k.my}" r="18" stroke-width="${k.typ === "endEvent" ? 4 : 1.5}"/>`
       + (k.typ.startsWith("inter") ? `<circle cx="${k.mx}" cy="${k.my}" r="14"/>` : "")
@@ -427,7 +495,7 @@ function zeichnen() {
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
-    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 4.1) konnte das Diagramm nicht zeichnen. " + e.message + "."
+    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 4.2) konnte das Diagramm nicht zeichnen. " + e.message + "."
       + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des Skills BPMN ADONIS KO und zeige das Modell mit der vollständigen Liste neu an.";
     $("hilfe").hidden = false;
   }

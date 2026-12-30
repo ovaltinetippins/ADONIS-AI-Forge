@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "4.1"
+VERSION = "4.2"
 ANHANG = ("EINGABE", "AUSGABE")
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
 TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
@@ -99,7 +99,7 @@ def lesen(text):
                    + ". Vorhanden: " + ", ".join(l.name for p in pools for l in p.lanes))
         return pool
 
-    def neu(typ, lane, name, doku="", unter=None, spalte=False, anhang=()):
+    def neu(typ, lane, name, doku="", unter=None, spalte=False, plan=None):
         """unter: Element, von dem die Linie senkrecht ankommt; spalte: eigene Spalte statt genau darunter"""
         nonlocal rechts
         pool = pool_zu(lane)
@@ -119,20 +119,20 @@ def lesen(text):
             unter.x, unter.mx, rechts = unter.x + 58, unter.mx + 58, rechts + 58
         x = unter.mx - halb if unter and not spalte else rechts + 66
         k = Objekt(typ=typ, name=name, doku=doku, pool=pool, lane=lane_von(pool, lane), vor=vor, nach=None, unter=unter,
-                   b=b, h=h, x=x, mx=x + halb, fluss=str(uuid.uuid4()), nachricht=False, frist=False, aufgabe=aufgabe, sendet=False, zeile=z, anhang=[])
+                   b=b, h=h, x=x, mx=x + halb, fluss=str(uuid.uuid4()), nachricht=False, frist=False, aufgabe=aufgabe, sendet=False, zeile=z,
+                   dokumente=[], ein=[], aus=[])
         rechts = max(rechts, x + (93 if spalte and not aufgabe else b))
-        # Dokumente und Speicher: erstes Dokument links der Mitte, alles Weitere rechts davon
-        frei, links = x + 84, True
-        for art, text, speicher in anhang:
-            if links:
-                mx, links = x + 24, False
+        # Dokumente stehen unter der Aufgabe: links der Mitte, wenn dort Platz ist, sonst rechts davon.
+        # Von dem Dokument ganz rechts führt eine Linie unter den folgenden Elementen durch zur nächsten Aufgabe.
+        frei, links = x + 84, plan and not plan.von_unten
+        for d in sorted(plan.dokumente, key=lambda d: ("", "oben", "unten").index(d.kanal)) if plan else ():
+            if links and d.kanal != "unten":
+                d.mx, links = x + 24, False
             else:
-                mx, frei = frei + 45, frei + 100
-            k.anhang.append(Objekt(art=art, name=text, speicher=speicher, mx=mx, h=50 if speicher else 56,
-                                   b=50 if speicher else 48, verb=str(uuid.uuid4())))
-            a = k.anhang[-1]
-            a.ref = ("_" if speicher else "dataObjectReference_") + a.id
+                d.mx, frei = frei + 45, frei + 100
             rechts = max(rechts, frei - 10)
+        if plan:
+            plan.k, k.dokumente = k, plan.dokumente
         if vor:
             vor.nach = k
         pool.letzter = k
@@ -151,7 +151,7 @@ def lesen(text):
             typ = "task"
             hinweise.append(f'Zeile {z.nr}: "{z.f[1]}" ist jetzt vom Typ Einfach. Empfangen geht nur direkt nach einer NACHRICHT '
                             "an dieselbe Lane, wenn der Pool dort schon arbeitet.")
-        return neu(typ, lane, z.f[1], " | ".join(z.f[2:]), unter, spalte, z.anhang)
+        return neu(typ, lane, z.f[1], " | ".join(z.f[2:]), unter, spalte, z.plan)
 
     for z in zeilen:
         if z.art == "PROZESS":
@@ -195,9 +195,12 @@ def lesen(text):
                 fehler(f"{z.art} " + ("braucht einen Namen" if letzte else "steht vor der ersten AUFGABE, gehört aber direkt hinter eine"))
             if len(letzte.anhang) > 3:
                 fehler("Zu einer AUFGABE passen höchstens vier Zeilen EINGABE und AUSGABE")
+            if "speicher" in " ".join(f[1:]).lower():
+                hinweise.append(f'Zeile {z.nr}: "{f[0]}" weggelassen. Datenspeicher kann dieser Skill nicht darstellen.')
+                continue
             if len(f[0]) > 40:
                 fehler("Der Name ist zu lang, höchstens 40 Zeichen")
-            letzte.anhang.append((z.art, f[0], "speicher" in " ".join(f[1:]).lower()))
+            letzte.anhang.append((z.art, f[0], z.nr))
             continue
         ablauf.append(z)
 
@@ -225,6 +228,70 @@ def lesen(text):
             if danach and danach.art == "AUFGABE" and danach.typ == "receiveTask":
                 z.empfang = danach
                 folge.remove(danach)
+
+    # Dokumente planen: Jedes steht je Pool möglichst nur einmal, bei der Aufgabe, die es erzeugt. Zur nächsten Aufgabe
+    # führt eine Linie, wenn sie nah genug ist. Sonst steht dort ein zweiter Verweis auf dasselbe Dokument.
+    aufgaben = [(i, a) for i, z in enumerate(folge) for a in (z.empfang if z.art == "NACHRICHT" else z,) if a and a.art == "AUFGABE"]
+    for i, z in aufgaben:
+        z.plan = Objekt(pool=pool_zu(z.f[0]), lane=lane_von(pool_zu(z.f[0]), z.f[0]), stelle=i, dokumente=[], von_unten=False,
+                        eingaenge=set(), k=None)
+    gezeigt, objekte = {}, {}
+
+    def zeige(z, name):
+        """Neues Symbol bei der Aufgabe z."""
+        kern = (z.plan.pool.name, gleich(name.split(" [")[0]))
+        d = Objekt(name=name, bei=z.plan, kanal="", ziele=[], quelle=None, genutzt=False, objekt=None, neu=kern not in objekte)
+        d.objekt = objekte.setdefault(kern, d.id)
+        z.plan.dokumente.append(d)
+        gezeigt[z.plan.pool.name, gleich(name)] = d
+        return d
+
+    def kanal(d, plan):
+        """Weg der Linie vom Symbol zur Aufgabe: unten auf Höhe des Symbols, oben zwischen Aufgabe und Symbol."""
+        a = d.bei
+        dazwischen = [f for f in folge[a.stelle + 1:plan.stelle] if pool_von(f.f[0]) is a.pool]
+        in_lane = [f for f in dazwischen if lane_von(a.pool, f.f[0]) is a.lane]
+        if plan.stelle - a.stelle > 5 or sum(f.art == "AUFGABE" for f in dazwischen) > 1 \
+                or any(p.plan.dokumente for i, p in aufgaben if a.stelle < i < plan.stelle and p.plan.lane is a.lane):
+            return ""
+        belegt = {b.kanal for b in a.dokumente if b is not d}
+        for weg in (d.kanal,) if d.kanal else ("unten", "oben"):
+            if weg not in belegt | plan.eingaenge and (weg == "unten" or not in_lane):
+                return weg
+        return ""
+
+    for i, z in aufgaben:
+        for art, name, nr in sorted(z.anhang, key=lambda a: a[0] == "AUSGABE"):
+            d = gezeigt.get((z.plan.pool.name, gleich(name)))
+            if art == "EINGABE":
+                if d:
+                    d.genutzt = True
+                    if any(ziel is z.plan for ziel, _ in d.ziele):
+                        continue
+                    weg = kanal(d, z.plan) if d.bei is not z.plan else ""
+                    if weg:
+                        d.kanal = weg
+                        z.plan.eingaenge.add(weg)
+                        z.plan.von_unten |= z.plan.pool.lanes.index(z.plan.lane) <= d.bei.pool.lanes.index(d.bei.lane)
+                        d.ziele.append((z.plan, str(uuid.uuid4())))
+                        continue
+                elif not any(f.art == "NACHRICHT" and pool_von(f.f[0]) is z.plan.pool for f in folge[:i + 1]):
+                    hinweise.append(f'Zeile {nr}: "{name}" entsteht in keiner Aufgabe davor und kommt mit keiner NACHRICHT. '
+                                    "Ergänze die AUSGABE, die es erzeugt, oder lass es weg.")
+                if not d or d.bei is not z.plan:
+                    d = zeige(z, name)
+                    d.genutzt = True
+                    d.ziele.append((z.plan, str(uuid.uuid4())))
+            elif d and (d.bei is z.plan or any(ziel is z.plan for ziel, _ in d.ziele)):
+                hinweise.append(f'Zeile {nr}: "{name}" ist hier Eingabe und Ausgabe zugleich. Gib der AUSGABE einen Status, z. B. "{name} [geprüft]".')
+            else:
+                d = zeige(z, name)
+                d.quelle, d.nr = str(uuid.uuid4()), nr
+                d.genutzt = any(f.art == "NACHRICHT" and pool_von(f.f[0]) is not z.plan.pool for f in folge[i + 1:i + 2])
+    for _, z in aufgaben:
+        for d in z.plan.dokumente:
+            if d.quelle and not d.genutzt:
+                hinweise.append(f'Zeile {d.nr}: "{d.name}" verwendet keine spätere Aufgabe. Lass es weg, außer es ist das Ergebnis des Prozesses.')
 
     for z in folge:
         a, b, c = z.f[0], z.f[1], " | ".join(z.f[2:])
@@ -297,27 +364,38 @@ def lesen(text):
     for p in pools:
         p.y = y
         for l in p.lanes:
-            # Dokumente und Speicher stehen beim Kunden über, in der Organisation unter der Aufgabe
-            platz = 70 if any(k.anhang for k in knoten if k.lane is l) else 0
-            l.y, l.h, l.mitte = (y, 190 + platz, 95 + (platz if p is pools[0] else 0)) if len(p.lanes) > 1 else (y, 380, 190)
+            # Gehen aus der Lane mehrere Nachrichten nach unten, brauchen sie Platz zwischen Aufgabe und Dokument
+            l.abstand = 46 if p is pools[0] and any(n.nummer and n.von.lane is l for n in nachrichten) else 24
+            platz = 46 + l.abstand if any(k.dokumente for k in knoten if k.lane is l) else 0
+            l.y, l.h, l.mitte = (y, 190 + platz, 95) if len(p.lanes) > 1 else (y, 380, 190)
+            if platz and p is pools[0] and l is p.lanes[-1]:  # Namen der Nachrichten bleiben unterhalb der Dokumente
+                l.h, l.mitte = 332 + 2 * l.abstand, 95
             y += l.h
         p.h = y - p.y
         y += 10
     for k in knoten:
         k.my = k.lane.y + k.lane.mitte
         k.y = k.my - k.h // 2
-        seite = -1 if k.pool is pools[0] else 1
-        for a in k.anhang:
-            kante = k.my + 38 * seite
-            a.x = a.mx - a.b // 2
-            a.y = kante + 24 if seite > 0 else kante - 24 - a.h
-            a.lh = 14 * min(3, umbruch(a.name, 15))
-            a.ly = a.y + a.h + 4 if seite > 0 else a.y - 4 - a.lh
-            a.p = [(a.mx, kante), (a.mx, kante + 24 * seite)]
-            if a.mx > k.x + 143:
-                a.p[:1] = [(k.x + 143, kante), (k.x + 143, kante + 12 * seite), (a.mx, kante + 12 * seite)]
-            if a.art == "EINGABE":
-                a.p.reverse()
+    for k in knoten:
+        kante, oben = k.my + 38, k.my + 38 + k.lane.abstand
+        for d in k.dokumente:
+            d.b, d.h, d.x, d.y, d.lh = 48, 56, d.mx - 24, oben, 14 * min(3, umbruch(d.name, 17))
+            weg = [(d.mx, kante), (d.mx, oben)]
+            if d.mx > k.x + 143:
+                weg[:1] = [(k.x + 143, kante), (k.x + 143, kante + 12), (d.mx, kante + 12)]
+            if d.quelle:
+                k.aus.append(Objekt(id=d.quelle, ref="dataObjectReference_" + d.id, p=weg))
+            for plan, verb in d.ziele:
+                z = plan.k
+                if z is k:
+                    p = weg[::-1]
+                else:
+                    y = oben + 28 if d.kanal == "unten" else oben - 6
+                    x = z.x + (34 if d.kanal == "unten" else 14)
+                    start = [(d.x + 48, y)] if d.kanal == "unten" else [(d.mx + 14, oben), (d.mx + 14, y)]
+                    p = start + [(x, y), (x, z.y if z.my > k.my else z.y + 76)]
+                z.ein.append(Objekt(id=verb, ref="dataObjectReference_" + d.id, p=p))
+    z = None
 
     def senkrecht(v, z):
         return [(v.mx, v.y + v.h), (v.mx, z.y)] if v.my < z.my else [(v.mx, v.y), (v.mx, z.y + z.h)]
@@ -384,26 +462,26 @@ def bpmn(m):
             innen += f'<outgoing>_{k.nach.fluss}</outgoing>' if k.nach else ""
             innen += f'<messageEventDefinition id="messageEventDefinition_{k.id}"/>' if k.nachricht or k.sendet else ""
             innen += f'<timerEventDefinition id="timerEventDefinition_{k.id}"/>' if k.frist else ""
-            ein, aus = ([a for a in k.anhang if a.art == art] for art in ("EINGABE", "AUSGABE"))
+            ein, aus = k.ein, k.aus
             # Aufbau wie im ADONIS-Export
             if ein or aus:
                 def satz(tag, liste):
-                    refs = "".join(f"<{tag}Refs>{tag}_{a.verb}</{tag}Refs>" for a in liste)
+                    refs = "".join(f"<{tag}Refs>{tag}_{a.id}</{tag}Refs>" for a in liste)
                     return f"<{tag[4:].lower()}Set>{refs}</{tag[4:].lower()}Set>"
-                innen += "<ioSpecification>" + "".join(f'<dataInput id="dataInput_{a.verb}"/>' for a in ein) + "".join(
-                    f'<dataOutput id="dataOutput_{a.verb}"/>' for a in aus) + satz("dataInput", ein) + satz("dataOutput", aus) + "</ioSpecification>"
+                innen += "<ioSpecification>" + "".join(f'<dataInput id="dataInput_{a.id}"/>' for a in ein) + "".join(
+                    f'<dataOutput id="dataOutput_{a.id}"/>' for a in aus) + satz("dataInput", ein) + satz("dataOutput", aus) + "</ioSpecification>"
             for a in ein:
-                innen += (f'<dataInputAssociation id="_{a.verb}"><sourceRef>{a.ref}</sourceRef>'
-                          f'<targetRef>dataInput_{a.verb}</targetRef></dataInputAssociation>')
+                innen += (f'<dataInputAssociation id="_{a.id}"><sourceRef>{a.ref}</sourceRef>'
+                          f'<targetRef>dataInput_{a.id}</targetRef></dataInputAssociation>')
             for a in aus:
-                innen += (f'<dataOutputAssociation id="_{a.verb}"><sourceRef>dataOutput_{a.verb}</sourceRef>'
+                innen += (f'<dataOutputAssociation id="_{a.id}"><sourceRef>dataOutput_{a.id}</sourceRef>'
                           f'<targetRef>{a.ref}</targetRef></dataOutputAssociation>')
             mehr = ' isForCompensation="false"' if k.aufgabe else ""
             z.append(f'<{k.typ} name="{attr(k.name)}" id="_{k.id}"{mehr}>{innen}</{k.typ}>')
-            for a in ein + aus:
-                z.append(f'<dataStoreReference name="{attr(a.name)}" id="{a.ref}"/>' if a.speicher else
-                         f'<dataObjectReference id="{a.ref}" name="{attr(a.name)}" dataObjectRef="_{a.id}"/>'
-                         f'<dataObject name="{attr(a.name)}" id="_{a.id}"/>')
+            for d in k.dokumente:
+                z.append(f'<dataObjectReference id="dataObjectReference_{d.id}" name="{attr(d.name)}" dataObjectRef="_{d.objekt}"/>')
+                if d.neu:
+                    z.append(f'<dataObject name="{attr(d.name.split(" [")[0])}" id="_{d.objekt}"/>')
         for f in (f for f in m.fluesse if f.zu.pool is p):
             z.append(f'<sequenceFlow sourceRef="_{f.von.id}" targetRef="_{f.zu.id}" id="_{f.id}"/>')
         z.append('</process>')
@@ -418,10 +496,10 @@ def bpmn(m):
         ly = k.y - 45 if von and von.my > k.my or k.sendet and k.pool is m.pools[0] else k.y + 41
         form("_" + k.id, k.x, k.y, k.b, k.h, "", "" if k.aufgabe else
              f'<bpmndi:BPMNLabel><omgdc:Bounds x="{k.mx - 50}" y="{ly}" width="100" height="40"/></bpmndi:BPMNLabel>')
-        for a in k.anhang:
-            form(a.ref, a.x, a.y, a.b, a.h, "",
-                 f'<bpmndi:BPMNLabel><omgdc:Bounds x="{a.mx - 45}" y="{a.ly}" width="90" height="{a.lh}"/></bpmndi:BPMNLabel>')
-    for f in m.fluesse + m.nachrichten + [Objekt(id=a.verb, p=a.p) for k in m.knoten for a in k.anhang]:
+        for d in k.dokumente:
+            form("dataObjectReference_" + d.id, d.x, d.y, d.b, d.h, "",
+                 f'<bpmndi:BPMNLabel><omgdc:Bounds x="{d.mx - 50}" y="{d.y + 60}" width="100" height="{d.lh}"/></bpmndi:BPMNLabel>')
+    for f in m.fluesse + m.nachrichten + [v for k in m.knoten for v in k.ein + k.aus]:
         punkte = "".join(f'<omgdi:waypoint x="{x}" y="{y}"/>' for x, y in f.p)
         z.append(f'<bpmndi:BPMNEdge bpmnElement="_{f.id}">{punkte}</bpmndi:BPMNEdge>')
     z += ['</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>', '</definitions>', '']

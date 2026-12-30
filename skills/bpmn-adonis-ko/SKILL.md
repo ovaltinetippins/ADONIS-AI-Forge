@@ -1,22 +1,23 @@
 ---
 name: bpmn-adonis-ko
-description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO), immer als Standardablauf ohne Verzweigungen (Happy Path). Kann Aufgabentypen, Nachrichtenereignisse, Fristen, Dokumente und Datenspeicher. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "BPMN ADONIS KO", "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit Gateways, parallelen Schritten, Rücksprüngen oder mehreren Ergebnissen, nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
+description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO), immer als Standardablauf ohne Verzweigungen (Happy Path). Kann Aufgabentypen, Nachrichtenereignisse, Fristen und Dokumente. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "BPMN ADONIS KO", "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit Gateways, parallelen Schritten, Rücksprüngen oder mehreren Ergebnissen, nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "4.1"
+  version: "4.2"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.2. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
 - **Zwei Pools:** Kunde oben, Organisation unten. Beide enthalten einen vollständigen Prozess mit Lanes, Tasks, Ereignissen und Sequenzflüssen. Jede Rolle der Organisation erhält eine eigene Lane.
 - **Kundenperspektive (e2e):** Der Kunde löst den Prozess aus, und der Prozess endet, wenn sein Bedürfnis erfüllt ist. Kunden können extern oder intern sein.
 - **Nur der Happy Path:** keine Alternativpfade, Fehlerfälle, Gateways oder parallelen Abläufe. Alle Schritte folgen nacheinander.
-- **Passende Symbole:** Jede Aufgabe bekommt einen Typ, z. B. Benutzer, Manuell oder Service. Fristen, Dokumente und Datenspeicher nur dort, wo sie den Ablauf verständlicher machen.
+- **Passende Symbole:** Jede Aufgabe bekommt einen Typ, z. B. Benutzer, Manuell oder Service. Fristen und Dokumente nur dort, wo sie den Ablauf verständlicher machen.
+- **Dokumente sind Daten im Ablauf:** Sie entstehen in einer Aufgabe und werden in einer späteren verarbeitet. Dokumente, die niemand weiterverwendet, lässt du weg, außer sie sind das Ergebnis des Prozesses. Register und Datenbanken nennst du nur in der Beschreibung der Aufgabe.
 - **Keine Obergrenze** für die Zahl der Schritte im Pool Organisation.
 - **Nichts erfinden:** Fehlt eine fachliche Angabe, die den Ablauf bestimmt, frage nach. Plausible Ergänzungen als Annahme kennzeichnen, vor allem bei Rechtsgrundlagen, Fristen und Zuständigkeiten.
 - **Keine Personennamen oder Falldaten.** Verwende Rollen und Funktionen.
@@ -36,7 +37,7 @@ Schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
    - Pool und Lane
    - kurze Beschreibung mit Bearbeitung und Ergebnis
    - Typ der Aufgabe
-   - wichtige Dokumente oder Register, die gebraucht werden oder entstehen, falls bekannt
+   - wichtige Dokumente, falls bekannt: in welchem Schritt sie entstehen und welcher spätere Schritt sie verarbeitet
    - planmäßige Wartezeiten, falls vorhanden
    - bei Nachrichten: Richtung und Inhalt, z. B. "Organisation → Kunde: Meldebestätigung"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Meldeschein geprüft"
@@ -67,6 +68,7 @@ Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mi
 **Zielordner:** In Claude Chat `/mnt/user-data/outputs`. In einem Projektordner `Create_BPMN`, sofern der Nutzer keinen anderen Ort nennt. Vorhandene Dateien überschreibt das Skript nur mit `--ersetzen`. Nutze das nur für Dateien, die du in dieser Unterhaltung erstellt hast, oder auf ausdrücklichen Wunsch.
 
 - Meldet das Skript einen Fehler in der Schrittliste, korrigiere die genannte Zeile und starte es erneut.
+- **HINWEIS** zu einem Dokument: Ergänze die fehlende EINGABE, AUSGABE oder den Status in der Schrittliste oder nimm das Dokument heraus und starte das Skript erneut mit `--ersetzen`. Ein Dokument, das Ergebnis des Prozesses ist, bleibt trotz Hinweis stehen.
 - Meldet das Skript „Noch nötig“, lief es ohne die anderen Dateien des Skills. Führe dann den genannten Befehl mit [scripts/pruefe_bpmn.py](scripts/pruefe_bpmn.py) aus, bevor du das Modell übergibst.
 - **FEHLER** aus der Prüfung beheben. **WARNUNG** bewerten und beheben oder dem Nutzer begründen.
 - Fehlt die Diagrammseite, setze den Inhalt der `.bpmn`-Datei per Befehl anstelle von `%%BPMN%%` in [assets/vorschau.html](assets/vorschau.html) ein.
@@ -98,6 +100,6 @@ Nenne dem Nutzer kurz:
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.1“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.2“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

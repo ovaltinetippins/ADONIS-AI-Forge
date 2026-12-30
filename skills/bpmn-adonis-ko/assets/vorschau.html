@@ -33,7 +33,7 @@ foreignObject { overflow: visible; }
   <button id="breite">Einpassen</button>
 </header>
 <div id="bild"></div>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.1</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.2</p>
 
 <script type="application/xml" id="modell">
 %%BPMN%%
@@ -137,9 +137,8 @@ foreignObject { overflow: visible; }
         var l = alle(s, "BPMNLabel")[0], lb = l && alle(l, "Bounds").length ? masse(l) : null;
         var oben = lb && lb.y < b.y;
         text(schrift, { x: cx - 57, y: oben ? b.y - 50 : b.y + b.h + 5, w: 114, h: 45 }, name, oben ? "unten" : "oben");
-      } else if (art === "dataObjectReference" || art === "dataStoreReference") {
-        el("path", { d: art === "dataObjectReference" ? "M" + b.x + " " + b.y + "h36l12 12v44h-48zM" + (b.x + 36) + " " + b.y + "v12h12"
-          : "M" + b.x + " " + (b.y + 7) + "v36c0 9 50 9 50 0v-36c0 -9 -50 -9 -50 0c0 9 50 9 50 0", fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
+      } else if (art === "dataObjectReference") {
+        el("path", { d: "M" + b.x + " " + b.y + "h36l12 12v44h-48zM" + (b.x + 36) + " " + b.y + "v12h12", fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
         var dl = alle(s, "BPMNLabel")[0];
         if (dl) {
           var lm = masse(dl);

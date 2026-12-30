@@ -387,10 +387,16 @@ class Check:
             core = x + 1 < p[0] < x + w - 1 and y + 1 < p[1] < y + h - 1
             return inside and not core
 
+        ends = {**self.node, **{i: e for i, (e, _) in self.extra.items()}}
+        boxes = {i: shapes[i][0] for i in ends if i in shapes}
         for a, s, t in self.links:
             pts = edges.get(a.get("id")) or []
             if len(pts) > 1 and not all(i not in shapes or touches(p, shapes[i][0]) for p, i in ((pts[0], s), (pts[-1], t))):
                 self.err(f"{local(a)} {a.get('id')} beginnt oder endet nicht am Rand seiner Elemente")
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+                for i, (x, y, w, h) in boxes.items():
+                    if i not in (s, t) and min(x1, x2) < x + w and max(x1, x2) > x and min(y1, y2) < y + h and max(y1, y2) > y:
+                        self.warn(f"Verbindung eines Dokuments verläuft durch {label(ends[i])}")
         for f in self.flows:
             pts = edges.get(f.get("id")) or []
             if len(pts) < 2:
