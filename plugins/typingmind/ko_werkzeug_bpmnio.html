@@ -1554,7 +1554,7 @@ button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
 <button id="zeichnen">Diagramm zeichnen</button>
-<p id="version">BPMN ADONIS KO, Version 2.4</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.0</p>
 <script type="text/plain" id="schritte">
 %%SCHRITTE%%
 </script>
@@ -1759,6 +1759,7 @@ function einfach(m) {
   viewer = null;
   $("bild").className = $("bild").style.height = "";
   $("bild").innerHTML = svg(m);
+  $("ansicht").textContent = "Offline view (SVG)";
 }
 function einpassen() {
   // In einem noch ausgeblendeten Fenster ist die Breite 0, das Einblenden löst resize aus
@@ -1784,6 +1785,7 @@ async function mitBpmnJs(modell) {
       v.get("elementRegistry").getGraphics("_" + k.id).prepend(t);
     }
     viewer = v;
+    $("ansicht").textContent = "bpmn.io view";
     einpassen();
   } catch (e) {
     if (m === modell) einfach(modell);
@@ -1807,7 +1809,7 @@ function zeichnen() {
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
-    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 2.4) konnte das Diagramm nicht zeichnen. " + e.message + "."
+    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 3.0) konnte das Diagramm nicht zeichnen. " + e.message + "."
       + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des Skills BPMN ADONIS KO und zeige das Modell mit der vollständigen Liste neu an.";
     $("hilfe").hidden = false;
   }
@@ -1828,6 +1830,7 @@ $("kopieren").onclick = () => { $("hinweis").hidden = true; $("xml").hidden = !$
 $("zoom").onclick = () => { if (viewer) { gross = !gross; einpassen(); } else if (m) { const b = $("bild").firstChild.style; b.width = b.width ? "" : m.breite + "px"; } };
 $("bitteKopieren").onclick = () => { $("bitte").select(); document.execCommand("copy"); };
 $("zeichnen").onclick = zeichnen;
+$("ansicht").textContent = window.BpmnJS ? "bpmn.io view" : "Offline view (SVG)";
 const vorgabe = $("schritte").textContent.trim();
 if (vorgabe.startsWith("%%")) $("titel").textContent = "Schrittliste unten einfügen, dann auf „Diagramm zeichnen“ klicken";
 else { $("liste").value = vorgabe; zeichnen(); }

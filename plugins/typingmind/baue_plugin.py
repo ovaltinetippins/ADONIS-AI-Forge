@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Erzeugt die Dateien für TypingMind aus ko_werkzeug.html. Nach jeder Änderung an der Seite ausführen.
 
-ko-modell.json          Plugin mit einfacher Zeichnung
-ko-modell-bpmnio.json   Plugin mit bpmn-js, Darstellung wie auf bpmn.io
-ko_werkzeug_bpmnio.html eigenständige Seite mit bpmn-js
+plugin-offline-view.json  Plugin mit eigener Zeichnung, Offline view (SVG)
+plugin-bpmnio-view.json   Plugin mit bpmn-js, bpmn.io view
+ko_werkzeug_bpmnio.html   eigenständige Seite mit bpmn-js
 """
 import json
 import re
@@ -76,6 +76,6 @@ def schreibe_plugin(datei, titel, html):
 
 
 version = re.search(r'version: "(.+?)"', (ASSETS.parent / "SKILL.md").read_text(encoding="utf-8"))[1]
-schreibe_plugin("ko-modell.json", f"KO-Modell {version} (farbig)", seite(False))
-schreibe_plugin("ko-modell-bpmnio.json", f"KO-Modell {version} (bpmn.io)", seite(True))
+schreibe_plugin("plugin-offline-view.json", f"Offline view (SVG) · BPMN ADONIS KO {version}", seite(False))
+schreibe_plugin("plugin-bpmnio-view.json", f"bpmn.io view · BPMN ADONIS KO {version}", seite(True))
 (HIER / "ko_werkzeug_bpmnio.html").write_text(seite(True), encoding="utf-8")

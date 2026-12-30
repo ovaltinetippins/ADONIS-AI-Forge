@@ -52,21 +52,21 @@ In den Einstellungen „Codeausführung und Dateierstellung“ einschalten und d
 Ohne Codeausführung schreibt der Skill eine kurze Schrittliste. Daraus werden Diagramm und BPMN-Datei auf einem von zwei Wegen:
 
 - **Seite:** [ko_werkzeug.html](bpmn-adonis-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet. Im Skill-Ordner zeichnet sie mit bpmn-js. Als einzelne Datei mit eingebautem bpmn-js gibt es sie als [ko_werkzeug_bpmnio.html](../plugins/typingmind/ko_werkzeug_bpmnio.html).
-- **TypingMind-Plugin:** [ko-modell.json](../plugins/typingmind/ko-modell.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm erscheint dann direkt im Chat. [ko-modell-bpmnio.json](../plugins/typingmind/ko-modell-bpmnio.json) ist dasselbe Plugin mit der Darstellung von bpmn.io, aber rund 270 KB groß. Nur eines der beiden Plugins einschalten.
+- **TypingMind-Plugin:** [plugin-bpmnio-view.json](../plugins/typingmind/plugin-bpmnio-view.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm erscheint dann direkt im Chat. [plugin-offline-view.json](../plugins/typingmind/plugin-offline-view.json) ist dasselbe Plugin ohne bpmn-js, mit der Offline view (SVG). Nur eines der beiden Plugins einschalten.
 
-## Darstellung mit bpmn-js
+## bpmn.io view und Offline view (SVG)
 
 Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bpmn-js) 18.33.1 das Diagramm wie auf bpmn.io. Die Bibliothek liegt unter `bpmn-adonis-ko/assets/bpmn-js` und wird in jede Diagrammseite eingesetzt, die Seite lädt nichts aus dem Internet.
 
 - bpmn-js hat eine [eigene Lizenz](bpmn-adonis-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
-- Fehlt der Ordner `assets/bpmn-js`, nutzt die Seite eine einfache eigene Darstellung. Die BPMN-Datei ist in beiden Fällen gleich.
+- Fehlt der Ordner `assets/bpmn-js`, zeigt die Seite die eigene Zeichnung, die Offline view (SVG). Die BPMN-Datei ist in beiden Fällen gleich.
 
 ## Pakete und Version
 
 `python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete mit der Versionsnummer aus `SKILL.md`:
 
-- `bpmn-adonis-ko-X.zip`: vollständiger Skill, z. B. für Claude Chat
-- `bpmn-adonis-ko-Y-agensi.zip`: für Agensi, mit eigener Versionsnummer aus `agensi.py`. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen, deshalb steckt die Diagrammseite im Skript. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet zeigt die Seite die „Offline view (SVG)“.
-- `bpmn-adonis-ko-typingmind-X.zip`: für TypingMind, mit beiden Plugins, Anleitung und einem eigenen kurzen Skill aus `plugins/typingmind/skill`. Er enthält keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
+- `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
+- `bpmn-adonis-ko-X-agensi.zip`: für Agensi, Unterschiede siehe `agensi.py`. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen, deshalb steckt die Diagrammseite im Skript. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet zeigt die Seite die „Offline view (SVG)“.
+- `bpmn-adonis-ko-X-typingmind.zip`: für TypingMind, mit beiden Plugins, Anleitung und einem eigenen kurzen Skill aus `plugins/typingmind/skill`. Er enthält keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
 
 Die Nummer steht auch in `vorschau.html`, `ko_werkzeug.html` und `erstelle_modell.py`. Das Skript bricht ab, wenn sie nicht überall gleich ist.

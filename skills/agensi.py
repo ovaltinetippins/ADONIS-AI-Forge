@@ -10,7 +10,6 @@ Offline view (SVG)   eigene Zeichnung, braucht kein Internet
 """
 import re
 
-VERSION = "2.4"
 NAME = "bpmn-adonis-ko"
 # Kurzbeschreibung für das Angebot, das Formular von Agensi liest sie aus SKILL.md (höchstens 300 Zeichen)
 SUMMARY = ("Turns the description of an administrative process into a BPMN 2.0 model for import into ADONIS, including "
@@ -62,15 +61,7 @@ def anpassen(dateien):
             text = text.replace(alt, neu)
         texte[datei] = text
 
-    ersetze("assets/vorschau.html",
-            ('<p id="version">BPMN', '<p id="version"><b id="ansicht"></b> · BPMN'),
-            ("      ansicht = { titel: titel };\n",
-             '      ansicht = { titel: titel };\n      $("ansicht").textContent = "bpmn.io view";\n'),
-            ('    bild.textContent = "";\n',
-             '    bild.textContent = "";\n    $("ansicht").textContent = "Offline view (SVG)";\n'))
-    ersetze("assets/ko_werkzeug.html",
-            ('<p id="version">BPMN', '<p id="version">Offline view (SVG) · BPMN'))
-    text = texte["assets/ko_werkzeug.html"]
+    text = dateien[f"{NAME}/assets/ko_werkzeug.html"].decode("utf-8")
     texte["assets/ko_werkzeug.html"] = re.sub(r"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", "", text, flags=re.S)
 
     skript = "scripts/erstelle_modell.py"
@@ -93,9 +84,7 @@ def anpassen(dateien):
              '    parser.add_argument("--ansicht", choices=("auto", "offline"), default="auto",\n'
              '                        help="offline: Offline view (SVG), auto: bpmn.io view, sonst Offline view (SVG)")\n'
              '    parser.add_argument("--ordner"'),
-            ("bibliothek = bpmn_js()", "bibliothek = bpmn_js(args.ansicht)"),
-            ('"bpmn-js (bpmn.io)" if bibliothek else "einfach"',
-             '"bpmn.io view" if bibliothek else "Offline view (SVG)"'))
+            ("bibliothek = bpmn_js()", "bibliothek = bpmn_js(args.ansicht)"))
 
     ersetze("SKILL.md",
             (f"name: {NAME}\n", f"name: {NAME}\nsummary: '{SUMMARY}'\n"),
@@ -103,8 +92,8 @@ def anpassen(dateien):
              "Die bpmn.io view nutzt das npm-Paket bpmn-js, für das eine eigene Lizenz gilt."),
             ("Ohne sie, z. B. in TypingMind,",
              "Für die bpmn.io view Internetzugang zu registry.npmjs.org, sonst Offline view (SVG). Ohne Codeausführung"),
-            ("Liegt die Bibliothek bpmn-js in `assets/bpmn-js` bei, setzt das Skript sie in die Seite ein, und das "
-             "Diagramm erscheint wie auf bpmn.io. Lies die Dateien in diesem Ordner nicht, sie sind sehr groß. "
+            ("Liegt die Bibliothek bpmn-js in `assets/bpmn-js` bei, setzt das Skript sie in die Seite ein, und die Seite "
+             "zeigt die „bpmn.io view“, sonst die eigene Zeichnung „Offline view (SVG)“. Lies die Dateien in diesem Ordner nicht, sie sind sehr groß. "
              "Das bpmn.io-Logo im Diagramm muss laut Lizenz sichtbar bleiben.",
              "\n\n**Zwei Ansichten,** die BPMN-Datei ist in beiden gleich:\n\n"
              "- **bpmn.io view:** Standard. Das Skript lädt dafür das öffentliche npm-Paket `bpmn-js` 18.33.1 und prüft "
@@ -115,10 +104,7 @@ def anpassen(dateien):
              "dem Nutzer genau mit diesem Namen. Die Offline view (SVG) ist ein vollständiges Ergebnis, `bpmn-js` "
              "musst du dafür nicht selbst installieren."))
 
-    # Nummer des Agensi-Pakets, es wird unabhängig von den anderen weitergezählt
-    for datei in ("SKILL.md", "assets/vorschau.html", "assets/ko_werkzeug.html", skript):
-        texte[datei] = re.sub(r'(V(?:ersion|ERSION)(?: = "| )|version: ")\d+\.\d+', r"\g<1>" + VERSION, texte[datei])
-    vorlage = texte["assets/vorschau.html"]
+    vorlage = dateien[f"{NAME}/assets/vorschau.html"].decode("utf-8")
     if "'''" in vorlage or not vorlage.endswith("\n"):
         raise SystemExit("vorschau.html lässt sich nicht in erstelle_modell.py einbetten.")
     ersetze(skript, ('VORLAGE = ""\n', f"VORLAGE = r'''{vorlage}'''\n"))

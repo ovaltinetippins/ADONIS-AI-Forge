@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "2.4"
+VERSION = "3.0"
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
 # Inhalt von assets/vorschau.html, wird von skills/baue_pakete.py eingesetzt
 VORLAGE = ""
@@ -373,7 +373,7 @@ def main():
             html = vorlage.replace("%%BPMN%%", inhalt)
             seite.write_text(html.replace("<!--%%BPMN_JS%%-->", bibliothek), encoding="utf-8")
             print(f"Diagrammseite: {seite.resolve()}")
-            print("Darstellung:   " + ("bpmn-js (bpmn.io)" if bibliothek else "einfach"))
+            print("Darstellung:   " + ("bpmn.io view" if bibliothek else "Offline view (SVG)"))
         else:
             print("Diagrammseite nicht erstellt: assets/vorschau.html fehlt.")
     except (Listenfehler, OSError, UnicodeDecodeError) as e:

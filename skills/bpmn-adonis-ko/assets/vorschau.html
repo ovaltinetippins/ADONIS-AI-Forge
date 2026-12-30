@@ -37,7 +37,7 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
 </header>
 <div id="bild"></div>
 <textarea id="text" readonly hidden aria-label="BPMN-Text"></textarea>
-<p id="version">BPMN ADONIS KO, Version 2.4</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.0</p>
 
 <script type="application/xml" id="modell">
 %%BPMN%%
@@ -178,6 +178,7 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
       $("groesser").onclick = function () { canvas.zoom(canvas.zoom() * 1.25); };
       $("breite").onclick = passe;
       ansicht = { titel: titel };
+      $("ansicht").textContent = "bpmn.io view";
       passe();
     });
   }
@@ -207,6 +208,7 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
   function zeichneEinfach() {
     document.body.className = "";
     bild.textContent = "";
+    $("ansicht").textContent = "Offline view (SVG)";
     try {
       ansicht = zeichne();
     } catch (f) {
