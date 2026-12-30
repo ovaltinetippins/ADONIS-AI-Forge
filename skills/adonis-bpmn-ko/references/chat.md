@@ -1,8 +1,9 @@
 # Chat-Weg: Modell ohne Dateizugriff erstellen
 
-Du schreibst nur eine kurze Schrittliste. Die Seite [assets/chat_seite.html](../assets/chat_seite.html) erzeugt daraus im Browser des Nutzers die BPMN-Datei mit IDs, Koordinaten und Namespaces und zeichnet das Diagramm.
+Du schreibst eine kurze Schrittliste. Das fertige KO-Werkzeug erzeugt daraus die BPMN-Datei mit IDs, Koordinaten und Namespaces und zeichnet das Diagramm. Das Werkzeug gibt es in zwei Formen:
 
-**Nicht tun:** kein eigenes Skript schreiben oder ausführen, kein BPMN-XML von Hand schreiben, kein Mermaid ausgeben. Behaupte nicht, du hättest eine Datei erstellt oder geprüft. Die Datei entsteht erst auf der Seite.
+- **Plugin:** die Funktion `ko_modell_anzeigen`, falls sie dir zur Verfügung steht
+- **Seite:** `ko_werkzeug.html` aus dem Ordner `assets` dieses Skills, die der Nutzer in seinem Browser öffnet
 
 ## 1. Schrittliste schreiben
 
@@ -47,18 +48,24 @@ ENDE | Anwohner | Parkberechtigung erhalten
 
 ## 2. Ausgeben
 
-Antworte in dieser Reihenfolge:
+**Mit der Funktion `ko_modell_anzeigen`:** Rufe sie mit der vollständigen Schrittliste auf. Diagramm und BPMN-Datei erscheinen dann im Chat.
 
-1. **Schrittliste** als Codeblock. So hat der Nutzer das Ergebnis auch dann, wenn die Anzeige scheitert.
-2. **Seite:** Lies `assets/chat_seite.html` und gib sie vollständig und Zeichen für Zeichen unverändert aus. Ersetze nur die Zeile `%%SCHRITTE%%` durch die Schrittliste. Nutze die Canvas- oder Artefaktansicht (in TypingMind das Plugin Interactive Canvas), sonst einen `html`-Codeblock. Nichts kürzen und nichts zusammenfassen.
-3. **Hinweise** in wenigen Sätzen:
-   - "BPMN-Datei speichern" lädt die Datei für ADONIS herunter. Klappt das nicht, "BPMN-Text anzeigen", den Text kopieren und mit der Endung `.bpmn` speichern.
-   - Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**.
-   - deine Annahmen
-   - Der Nutzer sollte nach dem Import prüfen, ob die Beschreibungen der Aufgaben angekommen sind.
+**Ohne diese Funktion:** Gib die Schrittliste als einen Codeblock aus und dazu diese Anleitung:
 
-## 3. Wenn etwas nicht klappt
+1. `ko_werkzeug.html` im Browser öffnen. Die Datei liegt im Skill-Paket im Ordner `assets` und lässt sich immer wieder verwenden.
+2. Die Schrittliste einfügen und auf "Diagramm zeichnen" klicken.
+3. Auf "BPMN-Datei speichern" klicken.
 
-- **Die Seite meldet einen Fehler:** Die Meldung nennt die Zeile der Schrittliste. Korrigiere die Liste und gib nur sie neu aus. Der Nutzer fügt sie unten in die Seite ein und klickt auf "Diagramm zeichnen".
-- **Die Seite erscheint nicht:** Der Nutzer speichert den HTML-Code als `.html`-Datei und öffnet sie im Browser. Oder er öffnet `chat_seite.html` aus dem Skill-Paket und fügt die Schrittliste dort ein.
-- **Änderungswünsche:** ebenfalls nur die neue Schrittliste ausgeben.
+Die Schrittliste genügt als Ergebnis. Baue das Werkzeug nicht in Canvas, HTML oder Code nach: Ein Nachbau erzeugt keine gültige BPMN-Datei. Auch Mermaid, eigene Skripte und handgeschriebenes BPMN-XML sind auf diesem Weg nicht nötig.
+
+Ergänze in beiden Fällen kurz:
+
+- deine Annahmen
+- den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**
+- den Rat, nach dem Import zu prüfen, ob die Beschreibungen der Aufgaben angekommen sind
+
+Die Datei entsteht erst im Werkzeug. Sage deshalb nicht, sie sei schon erstellt oder geprüft.
+
+## 3. Korrigieren und ändern
+
+Meldet das Werkzeug einen Fehler, nennt es die Zeile der Schrittliste. Korrigiere sie und gib die vollständige Liste neu aus oder rufe die Funktion erneut auf. Bei Änderungswünschen gehst du genauso vor.

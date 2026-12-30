@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de">
 <meta charset="utf-8">
-<title>KO-Modell</title>
+<title>KO-Werkzeug: Diagramm und BPMN-Datei für ADONIS</title>
 <style>
 body{margin:0;padding:12px;font:14px system-ui,Arial,sans-serif;color:#1c2430;background:#fff}
 button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
@@ -12,6 +12,7 @@ button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
 <h3 id="titel"></h3>
 <button id="speichern">BPMN-Datei speichern</button><button id="kopieren">BPMN-Text anzeigen</button><button id="zoom">Größer / kleiner</button>
 <div id="bild"></div>
+<p id="hinweis" hidden></p>
 <textarea id="xml" readonly hidden></textarea>
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
@@ -50,7 +51,7 @@ function lesen(text) {
   };
   for (const roh of text.split("\n")) {
     zeile++;
-    if (!roh.trim()) continue;
+    if (!roh.trim() || roh.trim().startsWith("```")) continue;
     const [art, a, b, ...rest] = roh.split("|").map(s => s.trim()), c = rest.join(" | ");
     const davor = knoten[knoten.length - 1];
     if (art === "PROZESS") titel = a;
@@ -168,8 +169,12 @@ $("speichern").onclick = () => {
   a.href = URL.createObjectURL(new Blob([$("xml").value], { type: "application/xml" }));
   a.download = "ADONIS_KO_" + m.titel.replace(/[äöüÄÖÜß]/g, z => u[z]).replace(/[^A-Za-z0-9]+/g, "_") + ".bpmn";
   a.click();
+  // Manche Chat-Ansichten sperren Downloads, ohne es zu melden
+  $("hinweis").textContent = "Kein Download gestartet? Dann diesen Text kopieren und als " + a.download + " speichern:";
+  $("hinweis").hidden = $("xml").hidden = false;
+  $("xml").select();
 };
-$("kopieren").onclick = () => { $("xml").hidden = !$("xml").hidden; $("xml").select(); };
+$("kopieren").onclick = () => { $("hinweis").hidden = true; $("xml").hidden = !$("xml").hidden; $("xml").select(); };
 $("zoom").onclick = () => { if (m) { const b = $("bild").firstChild.style; b.width = b.width ? "" : m.breite + "px"; } };
 $("zeichnen").onclick = zeichnen;
 const vorgabe = $("schritte").textContent.trim();
