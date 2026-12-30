@@ -4,12 +4,9 @@
 Aufruf:  python3 skills/baue_pakete.py ZIELORDNER
 
 adonis-bpmn-ko-X.zip          vollständiger Skill mit bpmn-js, z. B. für Claude Chat
-adonis-bpmn-ko-X-agensi.zip   Skill für Agensi, ohne bpmn-js
+adonis-bpmn-ko-Y-agensi.zip   Skill für Agensi mit eigener Nummer, siehe agensi.py
 adonis-ko-typingmind-X.zip    Paket für TypingMind: Skill, beide Plugins, Anleitung
 
-Bei Agensi läuft jedes Skript allein aus einer temporären Datei und kann keine
-anderen Dateien des Pakets lesen. Deshalb wird assets/vorschau.html dort in
-erstelle_modell.py eingebettet, und die Seite nutzt die einfache Darstellung.
 TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
 plugins/typingmind/skill, dort zeichnet immer das Plugin.
 """
@@ -20,10 +17,11 @@ import sys
 import zipfile
 from pathlib import Path
 
+import agensi
+
 HIER = Path(__file__).resolve().parent
 SKILL = HIER / "adonis-bpmn-ko"
 PLUGINS = HIER.parent / "plugins" / "typingmind"
-PLATZ = 'VORLAGE = ""\n'
 
 
 def lies(pfad):
@@ -38,22 +36,13 @@ def packe(dateien):
     return puffer.getvalue()
 
 
-def skill(leicht):
+def skill(fuer_agensi=False):
     dateien = {}
     for datei in sorted(SKILL.rglob("*")):
         teile = datei.relative_to(SKILL).parts
-        if datei.is_file() and "__pycache__" not in teile and not (leicht and "bpmn-js" in teile):
+        if datei.is_file() and "__pycache__" not in teile and not (fuer_agensi and "bpmn-js" in teile):
             dateien["/".join((SKILL.name, *teile))] = lies(datei)
-    if leicht:
-        vorlage = lies(SKILL / "assets" / "vorschau.html").decode("utf-8")
-        name = f"{SKILL.name}/scripts/erstelle_modell.py"
-        text = dateien[name].decode("utf-8")
-        if "'''" in vorlage or not vorlage.endswith("\n") or text.count(PLATZ) != 1:
-            sys.exit("vorschau.html lässt sich nicht in erstelle_modell.py einbetten.")
-        dateien[name] = text.replace(PLATZ, f"VORLAGE = r'''{vorlage}'''\n").encode("utf-8")
-        name = f"{SKILL.name}/assets/ko_werkzeug.html"
-        dateien[name] = re.sub(rb"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", b"", dateien[name], flags=re.S)
-    return packe(dateien)
+    return packe(agensi.anpassen(dateien) if fuer_agensi else dateien)
 
 
 def skill_typingmind(v):
@@ -82,8 +71,8 @@ def main():
     ziel.mkdir(parents=True, exist_ok=True)
     anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
-        f"adonis-bpmn-ko-{v}.zip": skill(leicht=False),
-        f"adonis-bpmn-ko-{v}-agensi.zip": skill(leicht=True),
+        f"adonis-bpmn-ko-{v}.zip": skill(),
+        f"adonis-bpmn-ko-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
         f"adonis-ko-typingmind-{v}.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
             "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
