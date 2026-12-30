@@ -22,6 +22,6 @@ Jeder Task trägt seine fachliche Beschreibung im BPMN-Standardelement `document
 </task>
 ```
 
-## Offener Punkt
+## Anzeige in ADONIS
 
 Beim Import übernimmt ADONIS diesen Text. Er ist im Diagramm über das Info-Symbol an der Aufgabe zu sehen.
