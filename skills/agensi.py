@@ -1,4 +1,4 @@
-"""Anpassungen des Skills adonis-bpmn-ko für das Agensi-Paket, genutzt von baue_pakete.py.
+"""Anpassungen des Skills bpmn-adonis-ko für das Agensi-Paket, genutzt von baue_pakete.py.
 
 Bei Agensi läuft jedes Skript allein aus einer temporären Datei und kann keine
 anderen Dateien des Pakets lesen. Deshalb steckt die Diagrammseite dort im
@@ -10,8 +10,12 @@ Offline view (SVG)   eigene Zeichnung, braucht kein Internet
 """
 import re
 
-VERSION = "2.3"
-NAME = "adonis-bpmn-ko"
+VERSION = "2.4"
+NAME = "bpmn-adonis-ko"
+# Kurzbeschreibung für das Angebot, das Formular von Agensi liest sie aus SKILL.md (höchstens 300 Zeichen)
+SUMMARY = ("Turns the description of an administrative process into a BPMN 2.0 model for import into ADONIS, including "
+           "a diagram. KO stands for \"Kunde und Organisation\" (customer and organization): each model shows both sides "
+           "in its own pool.")
 
 LADEN = '''def bpmn_js_laden(ergebnis):
     """Lädt das npm-Paket bpmn-js in den Speicher, prüft seine Prüfsumme und liefert den Block für die Seite."""
@@ -59,13 +63,13 @@ def anpassen(dateien):
         texte[datei] = text
 
     ersetze("assets/vorschau.html",
-            ('<p id="version">adonis-bpmn-ko, ', '<p id="version"><b id="ansicht"></b> · adonis-bpmn-ko, '),
+            ('<p id="version">BPMN', '<p id="version"><b id="ansicht"></b> · BPMN'),
             ("      ansicht = { titel: titel };\n",
              '      ansicht = { titel: titel };\n      $("ansicht").textContent = "bpmn.io view";\n'),
             ('    bild.textContent = "";\n',
              '    bild.textContent = "";\n    $("ansicht").textContent = "Offline view (SVG)";\n'))
     ersetze("assets/ko_werkzeug.html",
-            ('<p id="version">KO-Werkzeug, ', '<p id="version">Offline view (SVG) · KO-Werkzeug, '))
+            ('<p id="version">BPMN', '<p id="version">Offline view (SVG) · BPMN'))
     text = texte["assets/ko_werkzeug.html"]
     texte["assets/ko_werkzeug.html"] = re.sub(r"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", "", text, flags=re.S)
 
@@ -94,6 +98,7 @@ def anpassen(dateien):
              '"bpmn.io view" if bibliothek else "Offline view (SVG)"'))
 
     ersetze("SKILL.md",
+            (f"name: {NAME}\n", f"name: {NAME}\nsummary: '{SUMMARY}'\n"),
             ("Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.",
              "Die bpmn.io view nutzt das npm-Paket bpmn-js, für das eine eigene Lizenz gilt."),
             ("Ohne sie, z. B. in TypingMind,",

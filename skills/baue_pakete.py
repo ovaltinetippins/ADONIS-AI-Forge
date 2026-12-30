@@ -3,9 +3,9 @@
 
 Aufruf:  python3 skills/baue_pakete.py ZIELORDNER
 
-adonis-bpmn-ko-X.zip          vollständiger Skill mit bpmn-js, z. B. für Claude Chat
-adonis-bpmn-ko-Y-agensi.zip   Skill für Agensi mit eigener Nummer, siehe agensi.py
-adonis-ko-typingmind-X.zip    Paket für TypingMind: Skill, beide Plugins, Anleitung
+bpmn-adonis-ko-X.zip          vollständiger Skill mit bpmn-js, z. B. für Claude Chat
+bpmn-adonis-ko-Y-agensi.zip   Skill für Agensi mit eigener Nummer, siehe agensi.py
+bpmn-adonis-ko-typingmind-X.zip    Paket für TypingMind: Skill, beide Plugins, Anleitung
 
 TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
 plugins/typingmind/skill, dort zeichnet immer das Plugin.
@@ -20,7 +20,7 @@ from pathlib import Path
 import agensi
 
 HIER = Path(__file__).resolve().parent
-SKILL = HIER / "adonis-bpmn-ko"
+SKILL = HIER / "bpmn-adonis-ko"
 PLUGINS = HIER.parent / "plugins" / "typingmind"
 
 
@@ -46,7 +46,7 @@ def skill(fuer_agensi=False):
 
 
 def skill_typingmind(v):
-    name = "adonis-ko-typingmind"
+    name = "bpmn-adonis-ko-typingmind"
     liste = lies(SKILL / "references" / "schrittliste.md").decode("utf-8").replace("# Schrittliste", "## Schrittliste", 1)
     text = lies(PLUGINS / "skill" / "SKILL.md").decode("utf-8")
     text = text.replace("%%SCHRITTLISTE%%", liste.strip()).replace("%%VERSION%%", v)
@@ -71,12 +71,12 @@ def main():
     ziel.mkdir(parents=True, exist_ok=True)
     anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
-        f"adonis-bpmn-ko-{v}.zip": skill(),
-        f"adonis-bpmn-ko-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
-        f"adonis-ko-typingmind-{v}.zip": packe({
+        f"bpmn-adonis-ko-{v}.zip": skill(),
+        f"bpmn-adonis-ko-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
+        f"bpmn-adonis-ko-typingmind-{v}.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
             "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
-            f"1-Skill-adonis-ko-typingmind-{v}.zip": skill_typingmind(v),
+            f"1-Skill-bpmn-adonis-ko-typingmind-{v}.zip": skill_typingmind(v),
             f"2-Plugin-bpmnio-{v}.json": lies(PLUGINS / "ko-modell-bpmnio.json"),
             f"2-Plugin-farbig-{v}.json": lies(PLUGINS / "ko-modell.json"),
             f"ko_werkzeug-{v}.html": lies(PLUGINS / "ko_werkzeug_bpmnio.html"),

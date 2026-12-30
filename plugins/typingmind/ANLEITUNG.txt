@@ -1,18 +1,18 @@
-ADONIS KO-Skill %%VERSION%% für TypingMind
-==================================
+BPMN ADONIS KO %%VERSION%% für TypingMind
+=================================
 
 Entpacke zuerst dieses Paket. Es enthält:
 
-  1-Skill-adonis-ko-typingmind-%%VERSION%%.zip   der Skill (nicht entpacken)
+  1-Skill-bpmn-adonis-ko-typingmind-%%VERSION%%.zip   der Skill (nicht entpacken)
   2-Plugin-bpmnio-%%VERSION%%.json               Plugin, Diagramm wie auf bpmn.io
   2-Plugin-farbig-%%VERSION%%.json               Plugin, einfaches farbiges Diagramm
   ko_werkzeug-%%VERSION%%.html                   Seite für den Browser, falls das
                                           Plugin nicht läuft
 
 
-Hast du schon Version 2.1? Dann tausche nur den Skill aus. Die Plugins 2.1
+Hast du schon Version 2.1 oder neuer? Dann tausche nur den Skill aus. Deine Plugins
 kannst du behalten, sie zeichnen genauso. Unter dem Diagramm steht dann
-weiter "Version 2.1".
+weiter die alte Nummer.
 
 
 1. Altes entfernen
@@ -24,7 +24,7 @@ weiter "Version 2.1".
 2. Neues einrichten
 -------------------
 - Skill: "+ Add skill" > "From .zip file" und die Datei
-  1-Skill-adonis-ko-typingmind-%%VERSION%%.zip wählen.
+  1-Skill-bpmn-adonis-ko-typingmind-%%VERSION%%.zip wählen.
 - Plugin: "Create new plugin" > "Import plugin from JSON" und eine der
   beiden JSON-Dateien wählen. Du kannst auch beide importieren.
 
@@ -40,7 +40,7 @@ Hilft das nicht, nimm das farbige.
 ----------------------
 Beginne einen neuen Chat und öffne das Plugin-Menü neben der Modellauswahl.
 
-  EIN   Adonis Ko Typingmind
+  EIN   Bpmn Adonis Ko Typingmind
   EIN   KO-Modell %%VERSION%% (bpmn.io)   ODER   KO-Modell %%VERSION%% (farbig), nur eines
   AUS   Toolbox
 

@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "2.2"
+VERSION = "2.4"
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
 # Inhalt von assets/vorschau.html, wird von skills/baue_pakete.py eingesetzt
 VORLAGE = ""
@@ -350,7 +350,7 @@ def dateiname(titel):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("liste", type=Path)
-    parser.add_argument("--version", action="version", version=f"adonis-bpmn-ko {VERSION}")
+    parser.add_argument("--version", action="version", version=f"BPMN ADONIS KO {VERSION}")
     parser.add_argument("--ordner", type=Path, default=Path("Create_BPMN"), help="Zielordner, Standard: Create_BPMN")
     parser.add_argument("--ersetzen", action="store_true", help="vorhandene Dateien überschreiben")
     args = parser.parse_args()

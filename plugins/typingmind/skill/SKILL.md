@@ -1,13 +1,13 @@
 ---
-name: adonis-ko-typingmind
-description: Beschreibt Verwaltungsprozesse und zeigt sie als BPMN-Modell mit den zwei Pools Kunde und Organisation (KO) für den Import in ADONIS. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben oder modellieren möchte, auch bei "KO-Modell", "Prozessmodell" oder "BPMN für ADONIS". Nicht für Modelle mit IT-Pool (KOI) oder ausführbare Workflows.
+name: bpmn-adonis-ko-typingmind
+description: Beschreibt Verwaltungsprozesse und zeigt sie als BPMN-Modell mit den zwei Pools Kunde und Organisation (KO) für den Import in ADONIS. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben oder modellieren möchte, auch bei "BPMN ADONIS KO", "KO-Modell", "Prozessmodell" oder "BPMN für ADONIS". Nicht für Modelle mit IT-Pool (KOI) oder ausführbare Workflows.
 license: MIT, siehe LICENSE
 compatibility: Nur für TypingMind, zusammen mit dem Plugin KO-Modell ab Version 2.1.
 metadata:
   version: "%%VERSION%%"
 ---
 
-# KO-Modelle für ADONIS in TypingMind
+# BPMN ADONIS KO für TypingMind
 
 Version %%VERSION%%. Nenne sie, wenn der Nutzer danach fragt.
 

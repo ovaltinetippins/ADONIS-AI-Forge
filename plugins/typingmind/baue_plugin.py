@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-ASSETS = HIER.parents[1] / "skills" / "adonis-bpmn-ko" / "assets"
+ASSETS = HIER.parents[1] / "skills" / "bpmn-adonis-ko" / "assets"
 NAME = "ko_modell_anzeigen"
 BLOCK = re.compile(r"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", re.S)
 
@@ -44,7 +44,7 @@ def schreibe_plugin(datei, titel, html):
         "id": kennung,
         "uuid": kennung,
         "title": titel,
-        "overviewMarkdown": "Zeichnet aus der Schrittliste des KO-Skills das Prozessmodell "
+        "overviewMarkdown": "Zeichnet aus der Schrittliste des Skills BPMN ADONIS KO das Prozessmodell "
                             "und stellt es als BPMN-2.0-Datei für ADONIS bereit.",
         "authenticationType": "AUTH_TYPE_NONE",
         "userSettings": [],
@@ -58,7 +58,7 @@ def schreibe_plugin(datei, titel, html):
                 "name": NAME,
                 "description": "Zeigt ein KO-Prozessmodell (Kunde und Organisation) als Diagramm und stellt die "
                                "BPMN-Datei für ADONIS bereit. Einziger Weg zum fertigen Modell, eigener Code ist "
-                               "dafür nicht nötig. Aufrufen, sobald die Schrittliste des KO-Skills fertig ist.",
+                               "dafür nicht nötig. Aufrufen, sobald die Schrittliste des Skills BPMN ADONIS KO fertig ist.",
                 "parameters": {
                     "type": "object",
                     "required": ["schrittliste"],
