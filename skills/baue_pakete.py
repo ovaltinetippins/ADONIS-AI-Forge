@@ -10,7 +10,8 @@ adonis-ko-typingmind-X.zip    Paket für TypingMind: Skill, beide Plugins, Anlei
 Bei Agensi läuft jedes Skript allein aus einer temporären Datei und kann keine
 anderen Dateien des Pakets lesen. Deshalb wird assets/vorschau.html dort in
 erstelle_modell.py eingebettet, und die Seite nutzt die einfache Darstellung.
-Dieselbe leichte Fassung liegt im Paket für TypingMind.
+TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
+plugins/typingmind/skill, dort zeichnet immer das Plugin.
 """
 import io
 import re
@@ -55,6 +56,14 @@ def skill(leicht):
     return packe(dateien)
 
 
+def skill_typingmind(v):
+    name = "adonis-ko-typingmind"
+    liste = lies(SKILL / "references" / "schrittliste.md").decode("utf-8").replace("# Schrittliste", "## Schrittliste", 1)
+    text = lies(PLUGINS / "skill" / "SKILL.md").decode("utf-8")
+    text = text.replace("%%SCHRITTLISTE%%", liste.strip()).replace("%%VERSION%%", v)
+    return packe({f"{name}/SKILL.md": text.encode("utf-8"), f"{name}/LICENSE": lies(SKILL / "LICENSE")})
+
+
 def version():
     """Versionsnummer aus SKILL.md, muss in allen Dateien gleich sein."""
     nummer = re.search(r'version: "(.+?)"', lies(SKILL / "SKILL.md").decode("utf-8"))[1]
@@ -71,17 +80,17 @@ def main():
     ziel, v = Path(sys.argv[1]), version()
     runpy.run_path(str(PLUGINS / "baue_plugin.py"))
     ziel.mkdir(parents=True, exist_ok=True)
-    anleitung = lies(HIER / "ANLEITUNG_TYPINGMIND.txt").decode("utf-8").replace("%%VERSION%%", v)
-    leicht = skill(leicht=True)
+    anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
         f"adonis-bpmn-ko-{v}.zip": skill(leicht=False),
-        f"adonis-bpmn-ko-{v}-agensi.zip": leicht,
+        f"adonis-bpmn-ko-{v}-agensi.zip": skill(leicht=True),
         f"adonis-ko-typingmind-{v}.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
             "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
-            f"adonis-bpmn-ko-{v}-leicht.zip": leicht,
-            f"KO-Modell-{v}-bpmnio.json": lies(PLUGINS / "ko-modell-bpmnio.json"),
-            f"KO-Modell-{v}-farbig.json": lies(PLUGINS / "ko-modell.json"),
+            f"1-Skill-adonis-ko-typingmind-{v}.zip": skill_typingmind(v),
+            f"2-Plugin-bpmnio-{v}.json": lies(PLUGINS / "ko-modell-bpmnio.json"),
+            f"2-Plugin-farbig-{v}.json": lies(PLUGINS / "ko-modell.json"),
+            f"ko_werkzeug-{v}.html": lies(PLUGINS / "ko_werkzeug_bpmnio.html"),
         }),
     }
     for name, inhalt in pakete.items():

@@ -1,0 +1,56 @@
+ADONIS KO-Skill %%VERSION%% für TypingMind
+==================================
+
+Entpacke zuerst dieses Paket. Es enthält:
+
+  1-Skill-adonis-ko-typingmind-%%VERSION%%.zip   der Skill (nicht entpacken)
+  2-Plugin-bpmnio-%%VERSION%%.json               Plugin, Diagramm wie auf bpmn.io
+  2-Plugin-farbig-%%VERSION%%.json               Plugin, einfaches farbiges Diagramm
+  ko_werkzeug-%%VERSION%%.html                   Seite für den Browser, falls das
+                                          Plugin nicht läuft
+
+
+1. Altes entfernen
+------------------
+- Skill: unter "Installed" > "Skills" den Skill "Adonis Bpmn Ko" öffnen
+  und "Uninstall" wählen.
+- Plugins: alle löschen, die mit "KO-Modell" beginnen.
+
+2. Neues einrichten
+-------------------
+- Skill: "+ Add skill" > "From .zip file" und die Datei
+  1-Skill-adonis-ko-typingmind-%%VERSION%%.zip wählen.
+- Plugin: "Create new plugin" > "Import plugin from JSON" und eine der
+  beiden JSON-Dateien wählen. Du kannst auch beide importieren.
+
+Prüfe danach den Namen in der Plugin-Liste. Richtig ist:
+
+  KO-Modell %%VERSION%% (bpmn.io)     oder     KO-Modell %%VERSION%% (farbig)
+
+Steht dort der Dateiname, zum Beispiel "2-Plugin-bpmnio-%%VERSION%%", hat der
+Import nicht geklappt. Lösche das Plugin und importiere es noch einmal.
+Hilft das nicht, nimm das farbige.
+
+3. Im Chat einschalten
+----------------------
+Beginne einen neuen Chat und öffne das Plugin-Menü neben der Modellauswahl.
+
+  EIN   Adonis Ko Typingmind
+  EIN   KO-Modell %%VERSION%% (bpmn.io)   ODER   KO-Modell %%VERSION%% (farbig), nur eines
+  AUS   Toolbox
+
+Ist die Toolbox an, schreibt die KI womöglich eigenen Code, statt das Plugin
+zu benutzen.
+
+4. Prüfen
+---------
+Unter dem Diagramm steht "Version %%VERSION%%".
+
+Erscheint statt des Diagramms eine Fehlermeldung, klicke auf "Text kopieren"
+und füge den Text in den Chat ein. Die KI schreibt die Liste dann neu.
+
+Schreibt die KI nur die Schrittliste in den Chat, ist das Plugin nicht aktiv.
+Schalte es ein und schreibe "Modell anzeigen". Oder öffne
+ko_werkzeug-%%VERSION%%.html im Browser und füge die Liste dort ein.
+
+Die Menüpunkte können in deiner Sprache etwas anders heißen.

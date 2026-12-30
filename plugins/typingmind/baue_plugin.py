@@ -7,6 +7,7 @@ ko_werkzeug_bpmnio.html eigenständige Seite mit bpmn-js
 """
 import json
 import re
+import uuid
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
@@ -29,7 +30,9 @@ def seite(mit_bpmn_js):
     return html
 
 
-def schreibe_plugin(datei, titel, kennung, funktion, html):
+def schreibe_plugin(datei, titel, html):
+    # Eigene Kennung je Titel, damit sich verschiedene Versionen beim Import nicht vermischen
+    kennung, funktion = (str(uuid.uuid5(uuid.NAMESPACE_URL, f"adonis-ko/{titel}/{teil}")) for teil in ("plugin", "funktion"))
     # "</" maskieren, damit der Code auch innerhalb eines script-Elements gültig bleibt
     text = json.dumps(html, ensure_ascii=False).replace("</", "<\\/")
     code = f"""function {NAME}(params) {{
@@ -41,7 +44,7 @@ def schreibe_plugin(datei, titel, kennung, funktion, html):
         "id": kennung,
         "uuid": kennung,
         "title": titel,
-        "overviewMarkdown": "Zeichnet aus der Schrittliste des Skills adonis-bpmn-ko das Prozessmodell "
+        "overviewMarkdown": "Zeichnet aus der Schrittliste des KO-Skills das Prozessmodell "
                             "und stellt es als BPMN-2.0-Datei für ADONIS bereit.",
         "authenticationType": "AUTH_TYPE_NONE",
         "userSettings": [],
@@ -54,8 +57,8 @@ def schreibe_plugin(datei, titel, kennung, funktion, html):
             "openaiSpec": {
                 "name": NAME,
                 "description": "Zeigt ein KO-Prozessmodell (Kunde und Organisation) als Diagramm und stellt die "
-                               "BPMN-Datei für ADONIS bereit. Aufrufen, sobald die Schrittliste nach dem Skill "
-                               "adonis-bpmn-ko fertig ist.",
+                               "BPMN-Datei für ADONIS bereit. Einziger Weg zum fertigen Modell, eigener Code ist "
+                               "dafür nicht nötig. Aufrufen, sobald die Schrittliste des KO-Skills fertig ist.",
                 "parameters": {
                     "type": "object",
                     "required": ["schrittliste"],
@@ -73,8 +76,6 @@ def schreibe_plugin(datei, titel, kennung, funktion, html):
 
 
 version = re.search(r'version: "(.+?)"', (ASSETS.parent / "SKILL.md").read_text(encoding="utf-8"))[1]
-schreibe_plugin("ko-modell.json", f"KO-Modell {version} farbig",
-                "5c0f7a52-3d0e-4b7c-9a41-7e2b8d16c3f0", "b3a9c1de-6f24-4c58-8e07-1d95f0a7e642", seite(False))
-schreibe_plugin("ko-modell-bpmnio.json", f"KO-Modell {version} bpmn.io",
-                "d27b4e90-81c6-4f3a-b5d2-06e9a7c41f58", "7e15d0b8-2a9c-4d67-93fe-c84b60a2f719", seite(True))
+schreibe_plugin("ko-modell.json", f"KO-Modell {version} (farbig)", seite(False))
+schreibe_plugin("ko-modell-bpmnio.json", f"KO-Modell {version} (bpmn.io)", seite(True))
 (HIER / "ko_werkzeug_bpmnio.html").write_text(seite(True), encoding="utf-8")

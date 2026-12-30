@@ -1554,7 +1554,7 @@ button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
 <button id="zeichnen">Diagramm zeichnen</button>
-<p id="version">KO-Werkzeug, Version 2.0</p>
+<p id="version">KO-Werkzeug, Version 2.1</p>
 <script type="text/plain" id="schritte">
 %%SCHRITTE%%
 </script>
@@ -1807,8 +1807,8 @@ function zeichnen() {
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
-    $("bitte").value = "Das KO-Werkzeug (Version 2.0) konnte das Diagramm nicht zeichnen. " + e.message + "."
-      + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des Skills adonis-bpmn-ko und erstelle das Modell mit der vollständigen Liste neu.";
+    $("bitte").value = "Das KO-Werkzeug (Version 2.1) konnte das Diagramm nicht zeichnen. " + e.message + "."
+      + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des KO-Skills und zeige das Modell mit der vollständigen Liste neu an.";
     $("hilfe").hidden = false;
   }
   for (const id of ["speichern", "kopieren", "zoom"]) $(id).hidden = !m;

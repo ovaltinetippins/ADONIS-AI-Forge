@@ -67,6 +67,6 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 
 - `adonis-bpmn-ko-X.zip`: vollständiger Skill, z. B. für Claude Chat
 - `adonis-bpmn-ko-X-agensi.zip`: für Agensi. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen. Deshalb steckt die Diagrammseite im Skript `erstelle_modell.py`, bpmn-js entfällt, und die Seite nutzt die einfache Darstellung.
-- `adonis-ko-typingmind-X.zip`: Skill, beide Plugins und Anleitung für TypingMind
+- `adonis-ko-typingmind-X.zip`: für TypingMind, mit beiden Plugins, Anleitung und einem eigenen kurzen Skill aus `plugins/typingmind/skill`. Er enthält keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
 
 Die Nummer steht auch in `vorschau.html`, `ko_werkzeug.html` und `erstelle_modell.py`. Das Skript bricht ab, wenn sie nicht überall gleich ist.

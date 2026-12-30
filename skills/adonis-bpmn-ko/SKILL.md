@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "2.0"
+  version: "2.1"
 ---
 
 # ADONIS-BPMN-Modelle mit Kunde und Organisation (KO)
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dies ist Version 2.0 des Skills. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dies ist Version 2.1 des Skills. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -44,8 +44,8 @@ Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit 
 Entscheidend ist, welche Werkzeuge du in dieser Unterhaltung hast. Gehe der Reihe nach vor und nimm den ersten Weg, der passt:
 
 1. **Funktion:** Du hast die Funktion `ko_modell_anzeigen`. Dann gilt der Chat-Weg.
-2. **Datei-Weg:** Du kannst Befehle oder Code ausführen und Dateien erstellen, z. B. in Claude Chat mit Codeausführung, Claude Code, Codex oder Cursor. Es genügt eine eigene Arbeitsumgebung, Zugriff auf den Computer des Nutzers ist nicht nötig. Fahre mit Schritt 2 fort und erstelle die Dateien selbst.
-3. **Chat-Weg:** Du kannst nur Text ausgeben. Lies [references/chat.md](references/chat.md) und arbeite danach weiter. Die Schritte 2 bis 4 unten entfallen.
+2. **Datei-Weg:** Du kannst Dateien erstellen und die mitgelieferten Skripte unverändert starten, z. B. in Claude Chat mit Codeausführung, Claude Code, Codex oder Cursor. Es genügt eine eigene Arbeitsumgebung, Zugriff auf den Computer des Nutzers ist nicht nötig. Kannst du die Skripte nur lesen, nimm den Chat-Weg, statt sie nachzubauen. Fahre mit Schritt 2 fort und erstelle die Dateien selbst.
+3. **Chat-Weg:** Du kannst nur Text ausgeben oder die Skripte nicht starten. Lies [references/chat.md](references/chat.md) und arbeite danach weiter. Die Schritte 2 bis 4 unten entfallen.
 
 Auf jedem Weg erhält der Nutzer am Ende eine BPMN-2.0-Datei. Eine Mermaid-Skizze oder ein Bild ersetzt sie nicht.
 
