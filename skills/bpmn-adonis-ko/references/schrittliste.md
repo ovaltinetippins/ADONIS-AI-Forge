@@ -13,7 +13,6 @@ Eine Zeile je Element, streng in zeitlicher Reihenfolge über beide Pools hinweg
 | `AUFGABE \| Lane \| Name \| Typ \| Beschreibung` | Aufgabe mit [Typ](#aufgabentypen) und Pflichtbeschreibung: Bearbeitung und Ergebnis in 1 bis 3 Sätzen |
 | `EINGABE \| Dokument` | Dokument, das die AUFGABE direkt darüber braucht. Mit `\| Speicher` am Ende ein Register oder eine Datenbank |
 | `AUSGABE \| Dokument` | Dokument, das die AUFGABE direkt darüber erzeugt oder ändert, ebenso mit `\| Speicher` |
-| `NOTIZ \| Text` | Anmerkung an der AUFGABE direkt darüber, höchstens 140 Zeichen |
 | `NACHRICHT \| Empfängerlane \| Ereignis \| Inhalt` | Nachricht an den anderen Pool, direkt nach der sendenden AUFGABE oder nach SENDEN. Das Empfangsereignis entsteht automatisch, beim ersten Mal als Start der Organisation |
 | `SENDEN \| Lane \| Ereignis` | Zwischenereignis, das die NACHRICHT in der nächsten Zeile verschickt, z. B. "Eingangsbestätigung versandt" |
 | `FRIST \| Lane \| Ereignis` | Zeitereignis: Der Ablauf wartet hier planmäßig, z. B. "Wartezeit abgelaufen" oder "Abholtermin erreicht" |
@@ -30,7 +29,7 @@ Regeln:
 - Mindestens eine NACHRICHT in jede Richtung.
 - Beginnt die neue Lane mit FRIST oder SENDEN, entfällt WECHSEL.
 - FRIST steht nur für eine Wartezeit, die immer eintritt. Was bei Fristversäumnis geschieht, gehört nicht in den Happy Path.
-- EINGABE, AUSGABE und NOTIZ sind freiwillig, zusammen höchstens vier je AUFGABE. Nimm nur Dokumente auf, die für das Verständnis wichtig sind, nicht jedes Schriftstück. Namen kurz halten, höchstens 40 Zeichen.
+- EINGABE und AUSGABE sind freiwillig, zusammen höchstens vier je AUFGABE. Nimm nur Dokumente auf, die für das Verständnis wichtig sind, nicht jedes Schriftstück. Namen kurz halten, höchstens 40 Zeichen.
 - Keine Verzweigungen, keine leeren Felder, jede Zeile ohne Umbruch.
 
 ## Aufgabentypen
@@ -62,7 +61,6 @@ AUFGABE | Bürgerservice | Antrag erfassen | Benutzer | Der Bürgerservice erfas
 WECHSEL | Sachbearbeitung Verkehr | Antrag erfasst
 AUFGABE | Sachbearbeitung Verkehr | Anspruch prüfen | Benutzer | Die Sachbearbeitung prüft Wohnsitz und Fahrzeug. Ergebnis ist der bestätigte Anspruch.
 EINGABE | Melderegister | Speicher
-NOTIZ | Voraussetzungen je Kommune prüfen
 AUFGABE | Sachbearbeitung Verkehr | Parkausweis versenden | Senden | Die Sachbearbeitung stellt den Parkausweis aus und versendet ihn. Ergebnis ist der versandte Parkausweis.
 NACHRICHT | Anwohner | Parkausweis erhalten | Parkausweis
 ENDE | Sachbearbeitung Verkehr | Antrag abgeschlossen

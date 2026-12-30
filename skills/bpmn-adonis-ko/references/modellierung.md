@@ -21,7 +21,7 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 | LaneSet | `laneSet_[UUID]` |
 | Verweis auf ein Dokument | `dataObjectReference_[UUID]`, das zugehörige `dataObject` hat `_` und dieselbe UUID |
 | Ein- und Ausgabe in `ioSpecification` | `dataInput_[UUID]`, `dataOutput_[UUID]` mit der UUID der Verbindung |
-| Participant, Lane, Aufgabe, Ereignis, Datenspeicher, Anmerkung und alle Verbindungen | `_[UUID]` |
+| Participant, Lane, Aufgabe, Ereignis, Datenspeicher und alle Verbindungen | `_[UUID]` |
 
 ## Prozess und Lanes
 
@@ -41,7 +41,6 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 - **Frist:** `intermediateCatchEvent` mit `timerEventDefinition`. Sie liegt im Ablauf, nicht am Rand einer Aufgabe.
 - **Dokument:** `dataObjectReference` mit eigenem `dataObject`, beide mit Namen. Die Aufgabe erhält `ioSpecification` und eine `dataInputAssociation` (Dokument zur Aufgabe) oder `dataOutputAssociation` (Aufgabe zum Dokument). Der Aufbau folgt einem ADONIS-Export.
 - **Datenspeicher:** `dataStoreReference`, verbunden wie ein Dokument.
-- **Anmerkung:** `textAnnotation` mit `association` von der Aufgabe aus, beide am Ende des Prozesses.
 - **Lane-Wechsel (Pflicht):** Geht der Ablauf im selben Pool in eine andere Lane über, steht dort zuerst ein `intermediateThrowEvent` ohne Ereignisdefinition. Es beschreibt den übergebenen Zustand mit Objekt und Partizip Perfekt: "Antrag geprüft". Es entfällt, wenn das erste Element der neuen Lane bereits ein Ereignis ist.
 - **Sequenzflüsse:** nur innerhalb eines Pools. Jedes Element hat höchstens einen eingehenden und einen ausgehenden Fluss, und beide stehen auch als `incoming` und `outgoing` im Element.
 - **Keine Gateways** und keine parallelen Zweige.
@@ -64,13 +63,12 @@ Alle Angaben in Pixeln.
 | Ereignis | 36 × 36 |
 | Dokument | 48 × 56, Name 90 breit |
 | Datenspeicher | 50 × 50, Name 90 breit |
-| Anmerkung | 140 oder 200 breit |
 | Beschriftung eines Ereignisses | 100 × 40, unter dem Ereignis; darüber, wenn von unten eine Verbindung ankommt |
 
 **Pools und Lanes**
 
 - Kunde: x=10, y=0, Höhe 380. Organisation: x=10, y=390, also 10 Abstand. Mehrere Lanes beim Kunden verschieben die Organisation entsprechend.
-- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190, mit Dokumenten oder Anmerkungen 260. Poolhöhe = Summe der Lanehöhen.
+- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190, mit Dokumenten oder Datenspeichern 260. Poolhöhe = Summe der Lanehöhen.
 - Beide Pools gleich breit: mindestens 1830, sonst rechter Rand des letzten Elements + 90.
 - Pools und Lanes mit `isHorizontal="true"`.
 
@@ -83,7 +81,7 @@ Alle Angaben in Pixeln.
 | 260, Kunde | +127 | +147 | +165 |
 | 260, Organisation | +57 | +77 | +95 |
 
-Dokumente, Speicher und Anmerkungen stehen beim Kunden über und in der Organisation unter der Aufgabe, 24 Abstand. So bleiben die Nachrichten zwischen den Pools frei.
+Dokumente und Datenspeicher stehen beim Kunden über und in der Organisation unter der Aufgabe, 24 Abstand. So bleiben die Nachrichten zwischen den Pools frei.
 
 **Waagerechte Lage**
 

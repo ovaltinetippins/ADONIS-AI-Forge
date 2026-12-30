@@ -4,7 +4,7 @@ Skills nach dem offenen Format [Agent Skills](https://agentskills.io/specificati
 
 | Skill | Zweck |
 |---|---|
-| [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen, Dokumenten und Anmerkungen. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
+| [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen, Dokumenten und Datenspeichern. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
 
 ## Installation
 

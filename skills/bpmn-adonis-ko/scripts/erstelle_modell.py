@@ -24,8 +24,8 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "4.0"
-ANHANG = ("EINGABE", "AUSGABE", "NOTIZ")
+VERSION = "4.1"
+ANHANG = ("EINGABE", "AUSGABE")
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
 TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
          "senden": "sendTask", "empfangen": "receiveTask", "geschäftsregel": "businessRuleTask", "skript": "scriptTask"}
@@ -121,20 +121,17 @@ def lesen(text):
         k = Objekt(typ=typ, name=name, doku=doku, pool=pool, lane=lane_von(pool, lane), vor=vor, nach=None, unter=unter,
                    b=b, h=h, x=x, mx=x + halb, fluss=str(uuid.uuid4()), nachricht=False, frist=False, aufgabe=aufgabe, sendet=False, zeile=z, anhang=[])
         rechts = max(rechts, x + (93 if spalte and not aufgabe else b))
-        # Dokumente, Speicher und Notizen: erstes Dokument links der Mitte, alles Weitere rechts davon
+        # Dokumente und Speicher: erstes Dokument links der Mitte, alles Weitere rechts davon
         frei, links = x + 84, True
         for art, text, speicher in anhang:
-            notiz = art == "NOTIZ"
-            breite = 90 if not notiz else 140 if len(text) <= 80 else 200
-            if links and not notiz:
+            if links:
                 mx, links = x + 24, False
             else:
-                mx, frei = frei + (22 if notiz else 45), frei + breite + 10
-            hoehe = 14 * umbruch(text, breite // 7 if notiz else 15) + 10 if notiz else 50 if speicher else 56
-            k.anhang.append(Objekt(art=art, name=text, speicher=speicher, notiz=notiz, mx=mx, h=hoehe, verb=str(uuid.uuid4()),
-                                   b=breite if notiz else 50 if speicher else 48))
+                mx, frei = frei + 45, frei + 100
+            k.anhang.append(Objekt(art=art, name=text, speicher=speicher, mx=mx, h=50 if speicher else 56,
+                                   b=50 if speicher else 48, verb=str(uuid.uuid4())))
             a = k.anhang[-1]
-            a.ref = ("_" if notiz or speicher else "dataObjectReference_") + a.id
+            a.ref = ("_" if speicher else "dataObjectReference_") + a.id
             rechts = max(rechts, frei - 10)
         if vor:
             vor.nach = k
@@ -178,7 +175,7 @@ def lesen(text):
         fehler("Es fehlt eine Zeile KUNDE oder ORGANISATION")
     pools.sort(key=lambda p: p.name)
 
-    # Aufgabentyp abtrennen, EINGABE, AUSGABE und NOTIZ der Aufgabe darüber zuordnen
+    # Aufgabentyp abtrennen, EINGABE und AUSGABE der Aufgabe darüber zuordnen
     letzte, ablauf = None, []
     for z in zeilen:
         if z.art == "AUFGABE":
@@ -195,13 +192,12 @@ def lesen(text):
             if len(f) > 1 and pool_von(f[0]):
                 f = f[1:]
             if not letzte or not f:
-                fehler(f"{z.art} " + ("braucht einen Text" if letzte else "steht vor der ersten AUFGABE, gehört aber direkt hinter eine"))
+                fehler(f"{z.art} " + ("braucht einen Namen" if letzte else "steht vor der ersten AUFGABE, gehört aber direkt hinter eine"))
             if len(letzte.anhang) > 3:
-                fehler("Zu einer AUFGABE passen höchstens vier Zeilen EINGABE, AUSGABE und NOTIZ")
-            text = " | ".join(f) if z.art == "NOTIZ" else f[0]
-            if len(text) > (140 if z.art == "NOTIZ" else 40):
-                fehler(f"Der Text ist zu lang, höchstens {140 if z.art == 'NOTIZ' else 40} Zeichen")
-            letzte.anhang.append((z.art, text, z.art != "NOTIZ" and "speicher" in " ".join(f[1:]).lower()))
+                fehler("Zu einer AUFGABE passen höchstens vier Zeilen EINGABE und AUSGABE")
+            if len(f[0]) > 40:
+                fehler("Der Name ist zu lang, höchstens 40 Zeichen")
+            letzte.anhang.append((z.art, f[0], "speicher" in " ".join(f[1:]).lower()))
             continue
         ablauf.append(z)
 
@@ -301,7 +297,7 @@ def lesen(text):
     for p in pools:
         p.y = y
         for l in p.lanes:
-            # Dokumente und Notizen stehen beim Kunden über, in der Organisation unter der Aufgabe
+            # Dokumente und Speicher stehen beim Kunden über, in der Organisation unter der Aufgabe
             platz = 70 if any(k.anhang for k in knoten if k.lane is l) else 0
             l.y, l.h, l.mitte = (y, 190 + platz, 95 + (platz if p is pools[0] else 0)) if len(p.lanes) > 1 else (y, 380, 190)
             y += l.h
@@ -313,7 +309,7 @@ def lesen(text):
         seite = -1 if k.pool is pools[0] else 1
         for a in k.anhang:
             kante = k.my + 38 * seite
-            a.x = a.mx - (22 if a.notiz else a.b // 2)
+            a.x = a.mx - a.b // 2
             a.y = kante + 24 if seite > 0 else kante - 24 - a.h
             a.lh = 14 * min(3, umbruch(a.name, 15))
             a.ly = a.y + a.h + 4 if seite > 0 else a.y - 4 - a.lh
@@ -410,10 +406,6 @@ def bpmn(m):
                          f'<dataObject name="{attr(a.name)}" id="_{a.id}"/>')
         for f in (f for f in m.fluesse if f.zu.pool is p):
             z.append(f'<sequenceFlow sourceRef="_{f.von.id}" targetRef="_{f.zu.id}" id="_{f.id}"/>')
-        for k in (k for k in m.knoten if k.pool is p):
-            for a in (a for a in k.anhang if a.notiz):
-                z.append(f'<textAnnotation id="_{a.id}"><text>{escape(a.name)}</text></textAnnotation>'
-                         f'<association id="_{a.verb}" sourceRef="_{k.id}" targetRef="_{a.id}" associationDirection="None"/>')
         z.append('</process>')
     z.append(f'<bpmndi:BPMNDiagram id="BPMNDiagram_{uuid.uuid4()}"><bpmndi:BPMNPlane bpmnElement="Collaboration_{kollab}">')
     for p in m.pools:
@@ -427,7 +419,7 @@ def bpmn(m):
         form("_" + k.id, k.x, k.y, k.b, k.h, "", "" if k.aufgabe else
              f'<bpmndi:BPMNLabel><omgdc:Bounds x="{k.mx - 50}" y="{ly}" width="100" height="40"/></bpmndi:BPMNLabel>')
         for a in k.anhang:
-            form(a.ref, a.x, a.y, a.b, a.h, "", "" if a.notiz else
+            form(a.ref, a.x, a.y, a.b, a.h, "",
                  f'<bpmndi:BPMNLabel><omgdc:Bounds x="{a.mx - 45}" y="{a.ly}" width="90" height="{a.lh}"/></bpmndi:BPMNLabel>')
     for f in m.fluesse + m.nachrichten + [Objekt(id=a.verb, p=a.p) for k in m.knoten for a in k.anhang]:
         punkte = "".join(f'<omgdi:waypoint x="{x}" y="{y}"/>' for x, y in f.p)

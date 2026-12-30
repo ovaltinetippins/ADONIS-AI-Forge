@@ -21,6 +21,7 @@ button:hover { background: #eef2f7; }
 .links { justify-content: flex-start; text-align: left; }
 body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
 .bpmnio #bild { flex: 1 0 200px; padding: 0; overflow: hidden; }
+foreignObject { overflow: visible; }
 </style>
 <!--%%BPMN_JS%%-->
 </head>
@@ -32,7 +33,7 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
   <button id="breite">Einpassen</button>
 </header>
 <div id="bild"></div>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.0</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.1</p>
 
 <script type="application/xml" id="modell">
 %%BPMN%%
@@ -140,10 +141,10 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
         el("path", { d: art === "dataObjectReference" ? "M" + b.x + " " + b.y + "h36l12 12v44h-48zM" + (b.x + 36) + " " + b.y + "v12h12"
           : "M" + b.x + " " + (b.y + 7) + "v36c0 9 50 9 50 0v-36c0 -9 -50 -9 -50 0c0 9 50 9 50 0", fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
         var dl = alle(s, "BPMNLabel")[0];
-        if (dl) text(schrift, masse(dl), name, "oben");
-      } else if (art === "textAnnotation") {
-        el("path", { d: "M" + (b.x + 10) + " " + b.y + "h-10v" + b.h + "h10", fill: "none", stroke: "#1c2430" }, g);
-        text(schrift, { x: b.x + 6, y: b.y, w: b.w - 6, h: b.h }, alle(e, "text")[0].textContent, "links");
+        if (dl) {
+          var lm = masse(dl);
+          text(schrift, { x: lm.x - 8, y: lm.y, w: lm.w + 16, h: lm.h }, name, "oben");
+        }
       } else {
         symbol(schrift, art, b.x + 7, b.y + 6);
         el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8, fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
@@ -161,7 +162,6 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
         "marker-end": nachricht ? "url(#offen)" : "url(#voll)" };
       if (/ssociation$/.test(e.localName)) {
         a["stroke-dasharray"] = "1.5 4";
-        if (e.localName === "association") delete a["marker-end"];
       }
       if (nachricht) { a["stroke-dasharray"] = "7 5"; a["marker-start"] = "url(#kreis)"; }
       el("polyline", a, linien);
