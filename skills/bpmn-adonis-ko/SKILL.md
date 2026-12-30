@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "3.2"
+  version: "3.3"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 3.2. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 3.3. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -51,11 +51,11 @@ Auf jedem Weg erhält der Nutzer am Ende eine BPMN-2.0-Datei. Eine Mermaid-Skizz
 
 ## Schritt 2: Modell und Diagramm erzeugen (Datei-Weg)
 
-1. Schreibe die Schrittliste nach [references/schrittliste.md](references/schrittliste.md) und speichere sie als Textdatei in UTF-8. Für die Beschreibungen der Aufgaben gilt [references/dokumentation.md](references/dokumentation.md).
+1. Schreibe die Schrittliste nach [references/schrittliste.md](references/schrittliste.md) und speichere sie als Textdatei in UTF-8 im temporären Ordner, z. B. `/tmp/schrittliste.txt`, nie im Zielordner. Sie ist nur ein Zwischenschritt: Stelle sie nicht bereit und erwähne sie nicht, außer der Nutzer fragt danach. Für die Beschreibungen der Aufgaben gilt [references/dokumentation.md](references/dokumentation.md).
 2. Führe das mitgelieferte Skript aus, unter Windows gegebenenfalls mit `py` statt `python3`:
 
 ```
-python3 <Skill-Ordner>/scripts/erstelle_modell.py <Schrittliste.txt> --ordner <Zielordner>
+python3 <Skill-Ordner>/scripts/erstelle_modell.py /tmp/schrittliste.txt --ordner <Zielordner>
 ```
 
 Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mit dem Diagramm und prüft das Modell. Schreibe XML, IDs, Koordinaten oder HTML nicht selbst. Liegt die Bibliothek bpmn-js in `assets/bpmn-js` bei, setzt das Skript sie in die Seite ein, und die Seite zeigt die „bpmn.io view“, sonst die eigene Zeichnung „Offline view (SVG)“. Lies die Dateien in diesem Ordner nicht, sie sind sehr groß. Das bpmn.io-Logo im Diagramm muss laut Lizenz sichtbar bleiben.
@@ -74,8 +74,15 @@ Das Skript prüft die Form. Kontrolliere selbst, ob alle Schritte enthalten sind
 
 ## Schritt 3: Diagramm zeigen
 
-- **Claude Chat:** Stelle mit dem Werkzeug zum Bereitstellen von Dateien nur die `.html`-Seite in den Chat, damit das Diagramm neben dem Chat aufgeht. Die `.bpmn`-Datei stellst du nicht dazu, denn für sie gibt es dort keine Vorschau. Sage dem Nutzer in einer Zeile: Die BPMN-Datei speichert er auf der Seite mit "BPMN-Datei speichern", auf Wunsch stellst du sie auch direkt bereit. Bittet er darum, stelle sie bereit. Verweise den Nutzer nicht auf `ko_werkzeug.html`.
-- **Claude Code, Codex, Cursor:** Nenne die Pfade beider Dateien. Die `.html`-Seite öffnet der Nutzer im Browser.
+**Claude Chat:** Gib dem Nutzer genau zwei Dateien, in genau dieser Reihenfolge:
+
+1. Rufe `present_files` nur mit der `.bpmn`-Datei auf.
+2. Warte das Ergebnis ab.
+3. Rufe `present_files` noch einmal auf, nur mit der `.html`-Datei. Das ist die letzte Datei der Antwort.
+
+Nie beide Dateien in einem Aufruf und nie die `.html`-Datei zuerst: Die App öffnet die letzte Datei, und für `.bpmn` hat sie keine Vorschau. Verweise den Nutzer nicht auf `ko_werkzeug.html`.
+
+**Claude Code, Codex, Cursor:** Nenne die Pfade beider Dateien. Die `.html`-Seite öffnet der Nutzer im Browser.
 
 Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und Schrift abweichen.
 
@@ -86,5 +93,7 @@ Nenne dem Nutzer kurz:
 - das Ergebnis der Prüfung und alle getroffenen Annahmen
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
+- als Dateien nur die `.bpmn`- und die `.html`-Datei
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 3.3“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

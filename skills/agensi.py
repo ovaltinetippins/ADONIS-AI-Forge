@@ -49,6 +49,50 @@ def bpmn_js(ansicht):
 '''
 
 
+# Speichern und Textansicht der Diagrammseite. Im Claude-Paket fehlen sie, weil dort die BPMN-Datei
+# selbst im Chat liegt. Jeder Teil steht vor der genannten Stelle in vorschau.html.
+SPEICHERN = (
+    ('</header>\n',
+     r'''  <button id="laden">BPMN-Datei speichern</button>
+  <button id="zeigen">BPMN-Text anzeigen</button>
+'''),
+    ('<p id="version">',
+     r'''<textarea id="text" readonly hidden aria-label="BPMN-Text"></textarea>
+'''),
+    ('#version { flex',
+     r'''#text { display: block; box-sizing: border-box; width: calc(100% - 28px); height: 260px; margin: 0 14px 14px; font: 12px/1.4 Consolas, monospace; }
+'''),
+    ('</style>\n<!--%%BPMN_JS',
+     r'''.bpmnio #text { flex: none; }
+'''),
+    ('  // Darstellung mit bpmn-js, falls',
+     r'''  function dateiname(titel) {
+    var u = { "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss" };
+    return "ADONIS_KO_" + titel.replace(/[äöüÄÖÜß]/g, function (z) { return u[z]; }).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") + ".bpmn";
+  }
+
+'''),
+    ('  if (window.BpmnJS) {',
+     r'''  $("zeigen").onclick = function () {
+    var t = $("text");
+    t.value = xml;
+    t.hidden = !t.hidden;
+    $("zeigen").textContent = t.hidden ? "BPMN-Text anzeigen" : "BPMN-Text ausblenden";
+    window.dispatchEvent(new Event("resize"));
+    if (!t.hidden) { t.focus(); t.select(); }
+  };
+  $("laden").onclick = function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+    a.download = dateiname(ansicht ? ansicht.titel : "Modell");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+'''),
+)
+
+
 def anpassen(dateien):
     """Ersetzt in den Dateien {Pfad: Inhalt} alles, was bei Agensi anders ist."""
     texte = {}
@@ -84,7 +128,11 @@ def anpassen(dateien):
              '    parser.add_argument("--ansicht", choices=("auto", "offline"), default="auto",\n'
              '                        help="offline: Offline view (SVG), auto: bpmn.io view, sonst Offline view (SVG)")\n'
              '    parser.add_argument("--ordner"'),
-            ("bibliothek = bpmn_js()", "bibliothek = bpmn_js(args.ansicht)"))
+            ("bibliothek = bpmn_js()", "bibliothek = bpmn_js(args.ansicht)"),
+            # Die Übergabe-Hinweise gelten nur für Claude Chat
+            (text[text.index("def uebergabe("):text.index("def main():")], ""),
+            ("        code = pruefe_bpmn.main([str(ziel)])\n        if code == 0:\n            uebergabe(ziel, seite)\n        return code\n",
+             "        return pruefe_bpmn.main([str(ziel)])\n"))
 
     ersetze("SKILL.md",
             (f"name: {NAME}\n", f"name: {NAME}\nsummary: '{SUMMARY}'\n"),
@@ -104,7 +152,8 @@ def anpassen(dateien):
              "dem Nutzer genau mit diesem Namen. Die Offline view (SVG) ist ein vollständiges Ergebnis, `bpmn-js` "
              "musst du dafür nicht selbst installieren."))
 
-    vorlage = dateien[f"{NAME}/assets/vorschau.html"].decode("utf-8")
+    ersetze("assets/vorschau.html", *((stelle, teil + stelle) for stelle, teil in SPEICHERN))
+    vorlage = texte["assets/vorschau.html"]
     if "'''" in vorlage or not vorlage.endswith("\n"):
         raise SystemExit("vorschau.html lässt sich nicht in erstelle_modell.py einbetten.")
     ersetze(skript, ('VORLAGE = ""\n', f"VORLAGE = r'''{vorlage}'''\n"))

@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "3.2"
+VERSION = "3.3"
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
 # Inhalt von assets/vorschau.html, wird von skills/baue_pakete.py eingesetzt
 VORLAGE = ""
@@ -347,6 +347,19 @@ def dateiname(titel):
     return "ADONIS_KO_" + (re.sub(r"[^A-Za-z0-9]+", "_", titel).strip("_") or "Modell")
 
 
+def uebergabe(ziel, seite):
+    """Letzte Ausgabe des Skripts: was der Agent dem Nutzer in welcher Reihenfolge gibt."""
+    if seite.is_file():
+        print(f"""
+ÜBERGABE in Claude Chat: zwei getrennte Aufrufe von present_files, nacheinander, nicht in einem Aufruf
+  1. Aufruf, nur diese Datei: {ziel.resolve()}
+  2. Aufruf, nur diese Datei: {seite.resolve()}
+  Die .html-Datei muss die letzte sein, sonst sieht der Nutzer kein Diagramm.""")
+    print(f"""
+Die Schrittliste (.txt) weder bereitstellen noch erwähnen.
+Letzte Zeile der Antwort: Erstellt mit BPMN ADONIS KO, Version {VERSION}""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("liste", type=Path)
@@ -383,7 +396,10 @@ def main():
         sys.dont_write_bytecode = True
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         import pruefe_bpmn
-        return pruefe_bpmn.main([str(ziel)])
+        code = pruefe_bpmn.main([str(ziel)])
+        if code == 0:
+            uebergabe(ziel, seite)
+        return code
     fehler = kurzpruefung(inhalt)
     for f in fehler:
         print(f"  FEHLER   {f}")

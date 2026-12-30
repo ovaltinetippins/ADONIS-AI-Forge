@@ -30,7 +30,7 @@ button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
 <button id="zeichnen">Diagramm zeichnen</button>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.2</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.3</p>
 <script type="text/plain" id="schritte">
 %%SCHRITTE%%
 </script>
@@ -285,7 +285,7 @@ function zeichnen() {
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
-    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 3.2) konnte das Diagramm nicht zeichnen. " + e.message + "."
+    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 3.3) konnte das Diagramm nicht zeichnen. " + e.message + "."
       + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des Skills BPMN ADONIS KO und zeige das Modell mit der vollständigen Liste neu an.";
     $("hilfe").hidden = false;
   }

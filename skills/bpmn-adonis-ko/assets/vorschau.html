@@ -12,8 +12,6 @@ h1 { font-size: 16px; margin: 0 auto 0 0; }
 button { font: inherit; padding: 5px 11px; border: 1px solid #9aa5b4; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
 button:hover { background: #eef2f7; }
 #bild { overflow: auto; padding: 14px; }
-#hinweis { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px; }
-#text { display: block; box-sizing: border-box; width: calc(100% - 28px); height: 260px; margin: 0 14px 14px; font: 12px/1.4 Consolas, monospace; }
 #version { flex: none; margin: 0; padding: 4px 14px; font-size: 12px; color: #5b6676; border-top: 1px solid #d5dae1; }
 [hidden] { display: none !important; }
 .fehler { color: #a11212; }
@@ -23,7 +21,6 @@ button:hover { background: #eef2f7; }
 .links { justify-content: flex-start; text-align: left; }
 body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
 .bpmnio #bild { flex: 1 0 200px; padding: 0; overflow: hidden; }
-.bpmnio #text { flex: none; }
 </style>
 <!--%%BPMN_JS%%-->
 </head>
@@ -33,16 +30,9 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
   <button id="kleiner" aria-label="Verkleinern">−</button>
   <button id="groesser" aria-label="Vergrößern">+</button>
   <button id="breite">Einpassen</button>
-  <button id="laden">BPMN-Datei speichern</button>
-  <button id="zeigen">BPMN-Text anzeigen</button>
 </header>
 <div id="bild"></div>
-<div id="hinweis" hidden>
-  <span>Kein Download gestartet? Dann diesen Text kopieren und als <b id="name"></b> speichern:</span>
-  <button id="kopieren">Text kopieren</button>
-</div>
-<textarea id="text" readonly hidden aria-label="BPMN-Text"></textarea>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.2</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.3</p>
 
 <script type="application/xml" id="modell">
 %%BPMN%%
@@ -156,11 +146,6 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
     return { svg: svg, breite: r + 10, titel: titel };
   }
 
-  function dateiname(titel) {
-    var u = { "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss" };
-    return "ADONIS_KO_" + titel.replace(/[äöüÄÖÜß]/g, function (z) { return u[z]; }).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") + ".bpmn";
-  }
-
   // Darstellung mit bpmn-js, falls die Bibliothek in die Seite eingesetzt wurde.
   // Das bpmn.io-Logo unten rechts muss laut Lizenz vollständig sichtbar bleiben.
   function zeichneMitBpmnJs() {
@@ -234,35 +219,6 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
   $("kleiner").onclick = function () { groesse(faktor / 1.25); };
   $("groesser").onclick = function () { groesse(faktor * 1.25); };
   $("breite").onclick = einpassen;
-  function zeigeText(an, mitHinweis) {
-    var t = $("text");
-    t.value = xml;
-    t.hidden = !an;
-    $("hinweis").hidden = !mitHinweis;
-    $("kopieren").textContent = "Text kopieren";
-    $("zeigen").textContent = an ? "BPMN-Text ausblenden" : "BPMN-Text anzeigen";
-    window.dispatchEvent(new Event("resize"));
-    if (an) { t.focus(); t.select(); }
-  }
-  $("zeigen").onclick = function () { zeigeText($("text").hidden, false); };
-  $("kopieren").onclick = function () {
-    $("text").focus();
-    $("text").select();
-    var ok = false;
-    try { ok = document.execCommand("copy"); } catch (f) { /* gesperrt */ }
-    $("kopieren").textContent = ok ? "Kopiert" : "Bitte mit Strg+C kopieren";
-  };
-  $("laden").onclick = function () {
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
-    a.download = dateiname(ansicht ? ansicht.titel : "Modell");
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // Manche Chat-Ansichten sperren Downloads, ohne es zu melden
-    $("name").textContent = a.download;
-    zeigeText(true, true);
-  };
   if (window.BpmnJS) {
     var versuch;
     try { versuch = zeichneMitBpmnJs(); } catch (f) { versuch = Promise.reject(f); }
