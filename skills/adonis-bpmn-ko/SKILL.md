@@ -2,7 +2,7 @@
 name: adonis-bpmn-ko
 description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO). Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
 license: MIT, siehe LICENSE
-compatibility: Funktioniert am besten mit Schreibzugriff auf Dateien. Das Prüfskript braucht Python ab 3.8, ohne Zusatzpakete. Ohne beides, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
+compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 ---
 
 # ADONIS-BPMN-Modelle mit Kunde und Organisation (KO)
@@ -39,55 +39,51 @@ Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit 
 
 ## Den passenden Weg wählen
 
-- **Chat-Weg:** Du arbeitest in einem Chat und kannst keine Dateien im Arbeitsordner des Nutzers speichern, z. B. in TypingMind. Lies [references/chat.md](references/chat.md) und arbeite danach weiter. Du schreibst dort nur eine kurze Schrittliste. Die Schritte 2 bis 5 unten entfallen.
-- **Datei-Weg:** Du kannst Dateien im Arbeitsordner des Nutzers schreiben und Befehle ausführen, z. B. in Claude Code, Codex oder Cursor. Fahre mit Schritt 2 fort.
+Entscheidend ist, welche Werkzeuge du in dieser Unterhaltung hast. Gehe der Reihe nach vor und nimm den ersten Weg, der passt:
 
-Im Zweifel gilt der Chat-Weg. Auf beiden Wegen erhält der Nutzer am Ende eine BPMN-2.0-Datei. Eine Mermaid-Skizze oder ein Bild ersetzt sie nicht.
+1. **Funktion:** Du hast die Funktion `ko_modell_anzeigen`. Dann gilt der Chat-Weg.
+2. **Datei-Weg:** Du kannst Befehle oder Code ausführen und Dateien erstellen, z. B. in Claude Chat mit Codeausführung, Claude Code, Codex oder Cursor. Es genügt eine eigene Arbeitsumgebung, Zugriff auf den Computer des Nutzers ist nicht nötig. Fahre mit Schritt 2 fort und erstelle die Dateien selbst.
+3. **Chat-Weg:** Du kannst nur Text ausgeben. Lies [references/chat.md](references/chat.md) und arbeite danach weiter. Die Schritte 2 bis 4 unten entfallen.
 
-## Schritt 2: BPMN-Modell erstellen (Datei-Weg)
+Auf jedem Weg erhält der Nutzer am Ende eine BPMN-2.0-Datei. Eine Mermaid-Skizze oder ein Bild ersetzt sie nicht.
 
-Lies vorher vollständig:
+## Schritt 2: Modell und Diagramm erzeugen (Datei-Weg)
 
-- [references/modellierung.md](references/modellierung.md): XML-Struktur, IDs, Maße, Koordinaten
-- [references/dokumentation.md](references/dokumentation.md): Beschreibungstext je Task
-- [assets/vorlage_ko.xml](assets/vorlage_ko.xml): Ausgangsstruktur mit Platzhaltern
-- [assets/beispiel_wohnsitz_anmelden.xml](assets/beispiel_wohnsitz_anmelden.xml): fertiges Modell mit zwei Lanes, Zwischenereignissen und Nachrichtenflüssen
-
-Baue das Modell auf der Vorlage auf und erfinde keine eigene Grundstruktur. Erzeuge für jedes Element eine neue UUID mit einem Werkzeug, z. B. Python `uuid.uuid4()`, und übernimm keine IDs aus dem Beispiel.
-
-**Ablage:** `Create_BPMN/ADONIS_KO_[Prozessname].bpmn` im Arbeitsverzeichnis, sofern der Nutzer keinen anderen Ort nennt. Im Dateinamen Umlaute ersetzen (ä→ae, ö→oe, ü→ue, ß→ss) und Wörter mit Unterstrich trennen. Überschreibe ein vorhandenes Modell nur auf ausdrücklichen Wunsch.
-
-## Schritt 3: Prüfen
-
-Führe das Prüfskript aus, unter Windows gegebenenfalls mit `py` statt `python3`:
+1. Schreibe die Schrittliste nach [references/schrittliste.md](references/schrittliste.md) und speichere sie als Textdatei in UTF-8. Für die Beschreibungen der Aufgaben gilt [references/dokumentation.md](references/dokumentation.md).
+2. Führe das mitgelieferte Skript aus, unter Windows gegebenenfalls mit `py` statt `python3`:
 
 ```
-python3 <Skill-Ordner>/scripts/pruefe_bpmn.py <Modell.bpmn>
+python3 <Skill-Ordner>/scripts/erstelle_modell.py <Schrittliste.txt> --ordner <Zielordner>
 ```
 
-Das Skript braucht keine weiteren Dateien dieses Skills. Liegt es nur als Text vor, speichere es unverändert in einer temporären Datei und führe es von dort aus.
+Es erzeugt `ADONIS_KO_[Prozessname].bpmn` und eine gleichnamige `.html`-Seite mit dem Diagramm und prüft das Modell. Schreibe XML, IDs, Koordinaten oder HTML nicht selbst.
 
-- **FEHLER** beheben und erneut prüfen, bis keiner mehr gemeldet wird.
-- **WARNUNG** einzeln bewerten: beheben oder dem Nutzer begründen.
-- Lässt sich das Skript nicht ausführen, prüfe die Punkte aus `references/modellierung.md`, Abschnitt "Checkliste", von Hand und sage das dem Nutzer.
+**Zielordner:** In Claude Chat `/mnt/user-data/outputs`. In einem Projektordner `Create_BPMN`, sofern der Nutzer keinen anderen Ort nennt. Vorhandene Dateien überschreibt das Skript nur mit `--ersetzen`. Nutze das nur für Dateien, die du in dieser Unterhaltung erstellt hast, oder auf ausdrücklichen Wunsch.
 
-Das Skript prüft die Form. Kontrolliere selbst, ob Beschreibung und Modell inhaltlich übereinstimmen, ob alle Schritte enthalten sind und ob Namen und Dokumentationstexte stimmen.
+- Meldet das Skript einen Fehler in der Schrittliste, korrigiere die genannte Zeile und starte es erneut.
+- **FEHLER** aus der Prüfung beheben. **WARNUNG** bewerten und beheben oder dem Nutzer begründen.
+- Fehlt die Diagrammseite, setze den Inhalt der `.bpmn`-Datei per Befehl anstelle von `%%BPMN%%` in [assets/vorschau.html](assets/vorschau.html) ein.
+- Lässt sich Python nicht ausführen, wechsle zum Chat-Weg.
 
-## Schritt 4: Diagramm anzeigen
+Das Skript prüft die Form. Kontrolliere selbst, ob alle Schritte enthalten sind und ob Namen und Beschreibungen fachlich stimmen.
 
-Zeige das fertige Modell immer als Diagramm. Grundlage ist [assets/vorschau.html](assets/vorschau.html), eine eigenständige Seite, die ohne Internet auskommt. Ersetze darin die Zeile `%%BPMN%%` durch den vollständigen, geprüften Inhalt der `.bpmn`-Datei und ändere sonst nichts an der Seite.
+**Vorhandenes Modell ändern:** Stammt es aus einer Schrittliste dieser Unterhaltung, ändere die Liste und erzeuge es neu. Bei jedem anderen Modell bearbeite das XML direkt nach [references/modellierung.md](references/modellierung.md), erhalte IDs und Beschreibungen und prüfe es mit `scripts/pruefe_bpmn.py`. [assets/vorlage_ko.xml](assets/vorlage_ko.xml) und [assets/beispiel_wohnsitz_anmelden.xml](assets/beispiel_wohnsitz_anmelden.xml) zeigen den Aufbau.
 
-Setze den Inhalt mit einem Werkzeug ein, z. B. einem kurzen Python-Befehl, statt ihn abzutippen. Speichere die Seite neben dem Modell unter gleichem Namen mit der Endung `.html` und nenne dem Nutzer den Pfad. Er öffnet sie im Browser.
+## Schritt 3: Diagramm zeigen
 
-Ändert sich das Modell, erneuere auch die Vorschau. Sie ist eine vereinfachte Darstellung, in ADONIS können Farben und Schrift abweichen.
+Übergib beide Dateien so, dass der Nutzer sie öffnen und herunterladen kann:
 
-## Schritt 5: Übergeben
+- **Claude Chat:** Stelle beide Dateien mit dem Werkzeug zum Bereitstellen von Dateien in den Chat, die `.html`-Seite zuerst, damit das Diagramm neben dem Chat aufgeht. Verweise den Nutzer nicht auf `ko_werkzeug.html`.
+- **Claude Code, Codex, Cursor:** Nenne die Pfade. Die `.html`-Seite öffnet der Nutzer im Browser.
 
-Nenne dem Nutzer:
+Die Seite ist eine vereinfachte Darstellung, in ADONIS können Farben und Schrift abweichen.
 
-- wo er Modell und Vorschau findet, und das Ergebnis der Prüfung
-- alle getroffenen Annahmen
-- den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen. ADONIS ergänzt eigene Metadaten dabei selbst.
-- dass noch nicht bestätigt ist, ob ADONIS die Tasktexte im Feld "Documentation - Element documentation" anzeigt. Er sollte das nach dem Import an einem Task kontrollieren.
+## Schritt 4: Übergeben
+
+Nenne dem Nutzer kurz:
+
+- das Ergebnis der Prüfung und alle getroffenen Annahmen
+- den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
+- dass er nach dem Import an einem Task kontrollieren sollte, ob die Beschreibung im Feld "Documentation - Element documentation" steht. Das ist noch nicht bestätigt.
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

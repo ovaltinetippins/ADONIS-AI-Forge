@@ -43,9 +43,13 @@ Der Agent wählt den Skill selbst, wenn die Aufgabe passt, zum Beispiel:
 
 Das Modell entsteht unter `Create_BPMN/ADONIS_KO_[Prozessname].bpmn`, daneben eine gleichnamige `.html`-Seite mit dem Diagramm. Das mitgelieferte Prüfskript braucht Python ab 3.8, aber keine Zusatzpakete.
 
-## Verwendung im Chat, z. B. in TypingMind
+## Claude Chat
 
-Ohne Dateizugriff schreibt der Skill eine kurze Schrittliste. Daraus werden Diagramm und BPMN-Datei auf einem von zwei Wegen:
+In den Einstellungen „Codeausführung und Dateierstellung“ einschalten und den Ordner `adonis-bpmn-ko` als ZIP unter Customize > Skills hochladen. Der Skill stellt BPMN-Datei und Diagrammseite direkt im Chat bereit.
+
+## Chats ohne Codeausführung, z. B. TypingMind
+
+Ohne Codeausführung schreibt der Skill eine kurze Schrittliste. Daraus werden Diagramm und BPMN-Datei auf einem von zwei Wegen:
 
 - **Seite:** [ko_werkzeug.html](adonis-bpmn-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet.
 - **TypingMind-Plugin:** [ko-modell.json](../plugins/typingmind/ko-modell.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm soll dann direkt im Chat erscheinen.

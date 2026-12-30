@@ -1,50 +1,13 @@
-# Chat-Weg: Modell ohne Dateizugriff erstellen
+# Chat-Weg: Modell ohne Codeausführung erstellen
 
 Du schreibst eine kurze Schrittliste. Das fertige KO-Werkzeug erzeugt daraus die BPMN-Datei mit IDs, Koordinaten und Namespaces und zeichnet das Diagramm. Das Werkzeug gibt es in zwei Formen:
 
-- **Plugin:** die Funktion `ko_modell_anzeigen`, falls sie dir zur Verfügung steht
+- **Funktion (TypingMind-Plugin):** `ko_modell_anzeigen`, falls sie dir zur Verfügung steht
 - **Seite:** `ko_werkzeug.html` aus dem Ordner `assets` dieses Skills, die der Nutzer in seinem Browser öffnet
 
 ## 1. Schrittliste schreiben
 
-Eine Zeile je Element, streng in zeitlicher Reihenfolge über beide Pools hinweg. Felder mit ` | ` trennen.
-
-| Zeile | Bedeutung |
-|---|---|
-| `PROZESS \| Name` | Name des Prozesses, erste Zeile |
-| `KUNDE \| Lane` | Pool Kunde mit seiner Rolle |
-| `ORGANISATION \| Lane \| Lane` | Pool Organisation, je Rolle eine Lane, die erste oben |
-| `START \| Lane \| Ereignis` | Startereignis, nur einmal und beim Kunden |
-| `AUFGABE \| Lane \| Name \| Beschreibung` | Task mit Pflichtbeschreibung: Bearbeitung und Ergebnis in 1 bis 3 Sätzen |
-| `NACHRICHT \| Empfängerlane \| Ereignis \| Inhalt` | Nachricht der direkt davor stehenden AUFGABE an den anderen Pool. Das Empfangsereignis entsteht automatisch, beim ersten Mal als Start der Organisation |
-| `WECHSEL \| Neue Lane \| Ereignis` | Übergabe an eine andere Lane im selben Pool, direkt nach dem letzten Element der alten Lane |
-| `ENDE \| Lane \| Ereignis` | Endereignis, genau eines je Pool |
-
-Regeln:
-
-- Lane-Namen überall genau gleich schreiben. Jeder Name kommt nur einmal vor.
-- Aufgaben mit Substantiv und Verb benennen ("Antrag prüfen"), Ereignisse mit Objekt und Partizip Perfekt ("Antrag geprüft").
-- Jeder Pool macht dort weiter, wo er zuletzt war. Nach einer NACHRICHT kann der sendende Pool weiterarbeiten oder enden.
-- Mindestens eine NACHRICHT in jede Richtung.
-- Keine Verzweigungen, keine leeren Felder, jede Zeile ohne Umbruch.
-
-Beispiel:
-
-```
-PROZESS | Parkausweis beantragen
-KUNDE | Anwohner
-ORGANISATION | Bürgerservice | Sachbearbeitung Verkehr
-START | Anwohner | Parkausweis benötigt
-AUFGABE | Anwohner | Antrag einreichen | Der Anwohner reicht den Antrag mit Nachweisen ein. Ergebnis ist der eingereichte Antrag.
-NACHRICHT | Bürgerservice | Antrag eingegangen | Antrag mit Nachweisen
-AUFGABE | Bürgerservice | Antrag erfassen | Der Bürgerservice erfasst den Antrag im Fachverfahren. Ergebnis ist der erfasste Antrag.
-WECHSEL | Sachbearbeitung Verkehr | Antrag erfasst
-AUFGABE | Sachbearbeitung Verkehr | Anspruch prüfen | Die Sachbearbeitung prüft Wohnsitz und Fahrzeug. Ergebnis ist der bestätigte Anspruch.
-AUFGABE | Sachbearbeitung Verkehr | Parkausweis versenden | Die Sachbearbeitung stellt den Parkausweis aus und versendet ihn. Ergebnis ist der versandte Parkausweis.
-NACHRICHT | Anwohner | Parkausweis erhalten | Parkausweis
-ENDE | Sachbearbeitung Verkehr | Antrag abgeschlossen
-ENDE | Anwohner | Parkberechtigung erhalten
-```
+Schreibe sie nach [schrittliste.md](schrittliste.md).
 
 ## 2. Ausgeben
 

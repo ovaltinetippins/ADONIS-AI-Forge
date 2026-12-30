@@ -38,6 +38,7 @@ function lesen(text) {
     if (typ === "task" && !doku) fehler("Beschreibung fehlt");
     const l = pool.lanes.find(l => l.name === lane), vor = pool.letzter;
     if (vor && vor.typ === "endEvent") fehler("Im Pool " + pool.name + " steht schon ein ENDE");
+    if (vor && typ === "startEvent") fehler("Der Pool " + pool.name + " hat schon einen Start");
     if (!vor && typ !== "startEvent") fehler("Der Pool " + pool.name + " hat noch keinen Start");
     if (vor && vor.lane !== l && typ === "task") fehler("Vor dem Lane-Wechsel fehlt eine Zeile WECHSEL");
     const b = typ === "task" ? 151 : 36, h = typ === "task" ? 76 : 36;
@@ -55,8 +56,12 @@ function lesen(text) {
     const [art, a, b, ...rest] = roh.split("|").map(s => s.trim()), c = rest.join(" | ");
     const davor = knoten[knoten.length - 1];
     if (art === "PROZESS") titel = a;
-    else if (art === "KUNDE" || art === "ORGANISATION")
-      pools.push({ name: art === "KUNDE" ? "Kunde" : "Organisation", id: uuid(), lanes: [a, b, ...rest].filter(Boolean).map(name => ({ name, id: uuid() })) });
+    else if (art === "KUNDE" || art === "ORGANISATION") {
+      const namen = [a, b, ...rest].filter(Boolean);
+      if (!namen.length) fehler("Lane fehlt");
+      namen.forEach((n, i) => { if (namen.indexOf(n) < i || pools.some(p => p.lanes.some(l => l.name === n))) fehler('Lane "' + n + '" ist doppelt'); });
+      pools.push({ name: art === "KUNDE" ? "Kunde" : "Organisation", id: uuid(), lanes: namen.map(name => ({ name, id: uuid() })) });
+    }
     else if (art === "START") neu("startEvent", a, b);
     else if (art === "AUFGABE") neu("task", a, b, c);
     else if (art === "ENDE") neu("endEvent", a, b);
