@@ -8,6 +8,7 @@ anderen Dateien des Pakets lesen. Deshalb wird assets/vorschau.html in
 erstelle_modell.py eingebettet. assets/bpmn-js entfällt, die Seite nutzt dort die
 einfache Darstellung.
 """
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -33,6 +34,8 @@ def main():
                 if text.count(PLATZ) != 1:
                     sys.exit("Platz für die Vorlage in erstelle_modell.py nicht gefunden.")
                 inhalt = text.replace(PLATZ, f"VORLAGE = r'''{vorlage}'''\n").encode("utf-8")
+            if datei.name == "ko_werkzeug.html":
+                inhalt = re.sub(rb"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", b"", inhalt, flags=re.S)
             paket.writestr(f"{SKILL.name}/{pfad.as_posix()}", inhalt)
 
 

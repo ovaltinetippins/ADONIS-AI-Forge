@@ -2,10 +2,15 @@
 <html lang="de">
 <meta charset="utf-8">
 <title>KO-Werkzeug: Diagramm und BPMN-Datei für ADONIS</title>
+<!--BPMN_JS-->
+<link rel="stylesheet" href="bpmn-js/bpmn-js.css">
+<script src="bpmn-js/bpmn-navigated-viewer.production.min.js"></script>
+<!--/BPMN_JS-->
 <style>
 body{margin:0;padding:12px;font:14px system-ui,Arial,sans-serif;color:#1c2430;background:#fff}
 button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
 #bild{overflow:auto}
+#bild.bpmnio{overflow:hidden;border:1px solid #d5dae1;margin-bottom:10px}
 #liste,#xml{width:100%;height:240px;box-sizing:border-box}
 .t{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;font-size:12px;line-height:1.2;hyphens:auto;overflow-wrap:anywhere}
 </style>
@@ -102,7 +107,8 @@ function lesen(text) {
   return { titel, pools, knoten, nachrichten, linien, breite, hoehe: y };
 }
 
-function bpmn(m) {
+// anzeige: Namen der Nachrichten neben die Linie setzen, nur für die Darstellung mit bpmn-js
+function bpmn(m, anzeige) {
   const kollab = uuid(), shape = (id, x, y, b, h, mehr = "", innen = "") =>
     `<bpmndi:BPMNShape bpmnElement="_${id}"${mehr}><omgdc:Bounds x="${x}" y="${y}" width="${b}" height="${h}"/>${innen}</bpmndi:BPMNShape>\n`;
   const attribut = (name, typ, wert, mehr) => `<adonis:attribute name="${name}" type="${typ}" notebook="1" sourcelang="" novalue="0"${mehr}><adonis:value>${wert}</adonis:value><adonis:metavalue/></adonis:attribute>`;
@@ -129,7 +135,7 @@ function bpmn(m) {
     for (const l of p.lanes) s += shape(l.id, 40, l.y, m.breite - 30, l.h, ' isHorizontal="true"');
   }
   for (const k of m.knoten) s += shape(k.id, k.x, k.y, k.b, k.h, "", k.doku ? "" : `<bpmndi:BPMNLabel><omgdc:Bounds x="${k.mx - 50}" y="${labelY(k)}" width="100" height="40"/></bpmndi:BPMNLabel>`);
-  for (const f of [...m.linien, ...m.nachrichten]) s += `<bpmndi:BPMNEdge bpmnElement="_${f.id}">${f.p.map(([x, y]) => `<omgdi:waypoint x="${x}" y="${y}"/>`).join("")}</bpmndi:BPMNEdge>\n`;
+  for (const f of [...m.linien, ...m.nachrichten]) s += `<bpmndi:BPMNEdge bpmnElement="_${f.id}">${f.p.map(([x, y]) => `<omgdi:waypoint x="${x}" y="${y}"/>`).join("")}${anzeige && f.name ? `<bpmndi:BPMNLabel><omgdc:Bounds x="${f.p[0][0] + 8}" y="${(f.p[0][1] + f.p[1][1]) / 2 - 20}" width="100" height="40"/></bpmndi:BPMNLabel>` : ""}</bpmndi:BPMNEdge>\n`;
   return s + "</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>\n</definitions>\n";
 }
 // Beschriftung über das Ereignis, wenn von unten eine Linie ankommt
@@ -154,15 +160,56 @@ function svg(m) {
   return s + "</svg>";
 }
 
+// Darstellung mit bpmn-js, wenn die Bibliothek vorhanden ist, sonst als einfache Zeichnung.
+// Das bpmn.io-Logo unten rechts muss laut Lizenz vollständig sichtbar bleiben.
+let viewer = null, gross = false;
+function einfach(m) {
+  viewer = null;
+  $("bild").className = $("bild").style.height = "";
+  $("bild").innerHTML = svg(m);
+}
+function einpassen() {
+  // In einem noch ausgeblendeten Fenster ist die Breite 0, das Einblenden löst resize aus
+  if (!viewer || !$("bild").clientWidth) return;
+  const bild = $("bild"), canvas = viewer.get("canvas");
+  bild.style.height = Math.max(260, Math.round(bild.clientWidth * m.hoehe / m.breite) + 40) + "px";
+  canvas.resized();
+  const passend = canvas.zoom("fit-viewport", "auto") * 0.96;
+  canvas.zoom(gross ? 1 : passend, gross ? { x: 0, y: 0 } : "auto");
+}
+async function mitBpmnJs(modell) {
+  let v;
+  try {
+    $("bild").className = "bpmnio";
+    $("bild").style.height = "400px";
+    // Mausrad scrollt weiter die Seite, verschoben wird durch Ziehen
+    v = new window.BpmnJS({ container: $("bild"), zoomScroll: { enabled: false } });
+    await v.importXML(bpmn(modell, true));
+    if (m !== modell) return;
+    for (const k of modell.knoten) if (k.doku) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+      t.textContent = k.name + "\n\n" + k.doku;
+      v.get("elementRegistry").getGraphics("_" + k.id).prepend(t);
+    }
+    viewer = v;
+    einpassen();
+  } catch (e) {
+    if (m === modell) einfach(modell);
+  }
+}
+window.addEventListener("resize", einpassen);
+
 let m = null;
 function zeichnen() {
-  m = null;
+  m = viewer = null;
+  gross = false;
+  $("bild").className = $("bild").style.height = "";
   $("bild").innerHTML = $("xml").value = "";
   try {
     m = lesen($("liste").value);
     $("titel").textContent = m.titel;
-    $("bild").innerHTML = svg(m);
     $("xml").value = bpmn(m);
+    if (window.BpmnJS) mitBpmnJs(m); else einfach(m);
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
@@ -180,7 +227,7 @@ $("speichern").onclick = () => {
   $("xml").select();
 };
 $("kopieren").onclick = () => { $("hinweis").hidden = true; $("xml").hidden = !$("xml").hidden; $("xml").select(); };
-$("zoom").onclick = () => { if (m) { const b = $("bild").firstChild.style; b.width = b.width ? "" : m.breite + "px"; } };
+$("zoom").onclick = () => { if (viewer) { gross = !gross; einpassen(); } else if (m) { const b = $("bild").firstChild.style; b.width = b.width ? "" : m.breite + "px"; } };
 $("zeichnen").onclick = zeichnen;
 const vorgabe = $("schritte").textContent.trim();
 if (vorgabe.startsWith("%%")) $("titel").textContent = "Schrittliste unten einfügen, dann auf „Diagramm zeichnen“ klicken";

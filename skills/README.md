@@ -51,8 +51,8 @@ In den Einstellungen „Codeausführung und Dateierstellung“ einschalten und d
 
 Ohne Codeausführung schreibt der Skill eine kurze Schrittliste. Daraus werden Diagramm und BPMN-Datei auf einem von zwei Wegen:
 
-- **Seite:** [ko_werkzeug.html](adonis-bpmn-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet.
-- **TypingMind-Plugin:** [ko-modell.json](../plugins/typingmind/ko-modell.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm soll dann direkt im Chat erscheinen.
+- **Seite:** [ko_werkzeug.html](adonis-bpmn-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet. Im Skill-Ordner zeichnet sie mit bpmn-js. Als einzelne Datei mit eingebautem bpmn-js gibt es sie als [ko_werkzeug_bpmnio.html](../plugins/typingmind/ko_werkzeug_bpmnio.html).
+- **TypingMind-Plugin:** [ko-modell.json](../plugins/typingmind/ko-modell.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm soll dann direkt im Chat erscheinen. [ko-modell-bpmnio.json](../plugins/typingmind/ko-modell-bpmnio.json) ist dasselbe Plugin mit der Darstellung von bpmn.io, aber rund 270 KB groß. Nur eines der beiden Plugins einschalten.
 
 ## Darstellung mit bpmn-js
 
