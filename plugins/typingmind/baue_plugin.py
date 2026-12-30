@@ -72,8 +72,9 @@ def schreibe_plugin(datei, titel, kennung, funktion, html):
     (HIER / datei).write_text(json.dumps(plugin, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-schreibe_plugin("ko-modell.json", "KO-Modell für ADONIS",
+version = re.search(r'version: "(.+?)"', (ASSETS.parent / "SKILL.md").read_text(encoding="utf-8"))[1]
+schreibe_plugin("ko-modell.json", f"KO-Modell {version} farbig",
                 "5c0f7a52-3d0e-4b7c-9a41-7e2b8d16c3f0", "b3a9c1de-6f24-4c58-8e07-1d95f0a7e642", seite(False))
-schreibe_plugin("ko-modell-bpmnio.json", "KO-Modell für ADONIS (bpmn.io)",
+schreibe_plugin("ko-modell-bpmnio.json", f"KO-Modell {version} bpmn.io",
                 "d27b4e90-81c6-4f3a-b5d2-06e9a7c41f58", "7e15d0b8-2a9c-4d67-93fe-c84b60a2f719", seite(True))
 (HIER / "ko_werkzeug_bpmnio.html").write_text(seite(True), encoding="utf-8")

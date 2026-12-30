@@ -11,8 +11,8 @@ Eine Zeile je Element, streng in zeitlicher Reihenfolge über beide Pools hinweg
 | `ORGANISATION \| Lane \| Lane` | Pool Organisation, je Rolle eine Lane, die erste oben |
 | `START \| Lane \| Ereignis` | Startereignis, nur einmal und beim Kunden |
 | `AUFGABE \| Lane \| Name \| Beschreibung` | Task mit Pflichtbeschreibung: Bearbeitung und Ergebnis in 1 bis 3 Sätzen |
-| `NACHRICHT \| Empfängerlane \| Ereignis \| Inhalt` | Nachricht der direkt davor stehenden AUFGABE an den anderen Pool. Das Empfangsereignis entsteht automatisch, beim ersten Mal als Start der Organisation |
-| `WECHSEL \| Neue Lane \| Ereignis` | Übergabe an eine andere Lane im selben Pool, direkt nach dem letzten Element der alten Lane |
+| `NACHRICHT \| Empfängerlane \| Ereignis \| Inhalt` | Nachricht an den anderen Pool, direkt nach der sendenden AUFGABE. Das Empfangsereignis entsteht automatisch, beim ersten Mal als Start der Organisation |
+| `WECHSEL \| Neue Lane \| Ereignis` | Übergabe an eine andere Lane im selben Pool. Sendet die Aufgabe davor eine NACHRICHT, steht WECHSEL danach |
 | `ENDE \| Lane \| Ereignis` | Endereignis, genau eines je Pool |
 
 Regeln:
@@ -20,6 +20,7 @@ Regeln:
 - Lane-Namen überall genau gleich schreiben. Jeder Name kommt nur einmal vor.
 - Aufgaben mit Substantiv und Verb benennen ("Antrag prüfen"), Ereignisse mit Objekt und Partizip Perfekt ("Antrag geprüft").
 - Jeder Pool macht dort weiter, wo er zuletzt war. Nach einer NACHRICHT kann der sendende Pool weiterarbeiten oder enden.
+- Nur eine AUFGABE sendet Nachrichten, höchstens drei. Antwortet ein Pool auf eine empfangene Nachricht, braucht er dafür zuerst eine eigene AUFGABE.
 - Mindestens eine NACHRICHT in jede Richtung.
 - Keine Verzweigungen, keine leeren Felder, jede Zeile ohne Umbruch.
 

@@ -24,8 +24,9 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
+VERSION = "2.0"
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
-# Inhalt von assets/vorschau.html, wird von skills/baue_agensi.py eingesetzt
+# Inhalt von assets/vorschau.html, wird von skills/baue_pakete.py eingesetzt
 VORLAGE = ""
 
 
@@ -43,99 +44,158 @@ def attr(text):
     return escape(text, {'"': "&quot;"})
 
 
+def zerlegen(text):
+    """Liefert je Listenzeile Nummer, Text, Art und Felder. Aufzählungszeichen, Tabellenstriche und Text
+    ohne Felder stören nicht, umbrochene Beschreibungen werden wieder zusammengesetzt."""
+    zeilen = []
+    for nr, roh in enumerate(text.splitlines(), 1):
+        t = re.sub(r"\s*\|$", "", re.sub(r"^(?:\||[-*]\s|\d+[.)]\s)\s*", "", roh.strip()))
+        if not t or t.startswith("```"):
+            continue
+        f = [s.strip() for s in t.split("|")]
+        art, letzte = re.sub(r"[*`]", "", f[0]).upper(), zeilen[-1] if zeilen else None
+        if art in ARTEN:
+            zeilen.append(Objekt(nr=nr, roh=t, art=art, f=(f[1:3] + ["", ""])[:2] + f[3:]))
+        elif len(f) > 1:
+            raise Listenfehler(f'Schrittliste, Zeile {nr}: "{f[0]}" ist unbekannt. Erlaubt sind {", ".join(ARTEN)}')
+        elif letzte and letzte.art == "AUFGABE" and len(letzte.f) > 2:
+            letzte.f[-1] += " " + t
+    return zeilen
+
+
 def lesen(text):
-    pools, knoten, nachrichten = [], [], []
-    titel, rechts, zeile = "", 54, 0
+    pools, knoten, nachrichten, hinweise, zeilen = [], [], [], [], zerlegen(text)
+    titel, rechts, z = "", 54, None
 
     def fehler(meldung):
-        raise Listenfehler(f"Schrittliste, Zeile {zeile}: {meldung}")
+        raise Listenfehler("Schrittliste, " + (f"Zeile {z.nr}: {meldung}\n  {z.roh}" if z else f"Ende: {meldung}"))
 
-    def pool_von(lane):
-        return next((p for p in pools if any(l.name == lane for l in p.lanes)), None)
+    def gleich(name):
+        return re.sub(r"\s", "", name.lower())
 
-    def neu(typ, lane, name, doku="", unter=None):
-        nonlocal rechts
-        pool = pool_von(lane)
+    def lane_von(pool, name):
+        return next((l for l in pool.lanes if gleich(l.name) == gleich(name)), None)
+
+    def pool_von(name):
+        return next((p for p in pools if lane_von(p, name)), None)
+
+    def pool_zu(name):
+        pool = pool_von(name)
         if not pool:
-            fehler(f'Lane "{lane}" ist nicht angelegt')
+            fehler((f'Lane "{name}" ist nicht angelegt' if name else "Lane fehlt")
+                   + ". Vorhanden: " + ", ".join(l.name for p in pools for l in p.lanes))
+        return pool
+
+    def neu(typ, lane, name, doku="", unter=None, spalte=False):
+        """unter: Element, von dem die Linie senkrecht ankommt; spalte: eigene Spalte statt genau darunter"""
+        nonlocal rechts
+        pool = pool_zu(lane)
+        vor = pool.letzter
         if not name:
             fehler("Name fehlt")
         if typ == "task" and not doku:
-            fehler("Beschreibung fehlt")
-        l, vor = next(l for l in pool.lanes if l.name == lane), pool.letzter
+            fehler("Beschreibung der Aufgabe fehlt")
         if vor and vor.typ == "endEvent":
-            fehler(f"Im Pool {pool.name} steht schon ein ENDE")
-        if vor and typ == "startEvent":
-            fehler(f"Der Pool {pool.name} hat schon einen Start")
+            fehler(f"Im Pool {pool.name} steht schon ein ENDE, danach darf dort nichts mehr kommen")
         if not vor and typ != "startEvent":
-            fehler(f"Der Pool {pool.name} hat noch keinen Start")
-        if vor and vor.lane is not l and typ == "task":
-            fehler("Vor dem Lane-Wechsel fehlt eine Zeile WECHSEL")
+            fehler(f"Der Pool {pool.name} hat noch keinen Start. " + (
+                "Es fehlt eine Zeile START" if pool.name == "Kunde" else "Er beginnt mit einer NACHRICHT vom Kunden"))
         b, h = (151, 76) if typ == "task" else (36, 36)
-        x = unter.mx - 18 if unter else rechts + 66
-        k = Objekt(typ=typ, name=name, doku=doku, pool=pool, lane=l, vor=vor, nach=None, unter=unter,
+        x = unter.mx - 18 if unter and not spalte else rechts + 66
+        k = Objekt(typ=typ, name=name, doku=doku, pool=pool, lane=lane_von(pool, lane), vor=vor, nach=None, unter=unter,
                    b=b, h=h, x=x, mx=x + (76 if typ == "task" else 18), fluss=str(uuid.uuid4()), nachricht=False)
-        rechts = max(rechts, x + b)
+        rechts = max(rechts, x + (93 if spalte else b))
         if vor:
             vor.nach = k
         pool.letzter = k
         knoten.append(k)
         return k
 
-    for roh in text.splitlines():
-        zeile += 1
-        if not roh.strip() or roh.strip().startswith("```"):
-            continue
-        teile = [t.strip() for t in roh.split("|")]
-        art, a, b, rest = teile[0], *(teile[1:3] + ["", ""])[:2], teile[3:]
-        c = " | ".join(rest)
-        davor = knoten[-1] if knoten else None
-        if art not in ARTEN:
-            fehler(f'"{art}" ist unbekannt')
-        if art == "PROZESS":
-            titel = a
-        elif art in ("KUNDE", "ORGANISATION"):
-            namen = [n for n in [a, b, *rest] if n]
+    def wechsel(lane, name):
+        pool = pool_zu(lane)
+        vor = pool.letzter
+        darunter = vor and vor is knoten[-1] and vor.typ == "task" and vor.lane is not lane_von(pool, lane)
+        neu("intermediateThrowEvent", lane, name, unter=vor if darunter else None)
+
+    for z in zeilen:
+        if z.art == "PROZESS":
+            titel = z.f[0]
+        elif z.art in ("KUNDE", "ORGANISATION"):
+            namen = [n for n in z.f if n]
             if not namen:
                 fehler("Lane fehlt")
-            for i, n in enumerate(namen):
-                if pool_von(n) or n in namen[:i]:
+            pool = next((p for p in pools if p.name == z.art.capitalize()), None)
+            if not pool:
+                pool = Objekt(name=z.art.capitalize(), letzter=None, lanes=[])
+                pools.append(pool)
+            for n in namen:
+                if pool_von(n):
                     fehler(f'Lane "{n}" ist doppelt')
-            pools.append(Objekt(name=art.capitalize(), letzter=None, lanes=[Objekt(name=n) for n in namen]))
-        elif art == "START":
-            neu("startEvent", a, b)
-        elif art == "AUFGABE":
-            neu("task", a, b, c)
-        elif art == "ENDE":
-            neu("endEvent", a, b)
-        elif art == "WECHSEL":
-            pool = pool_von(a)
-            if not pool or pool.letzter is not davor or not davor or davor.lane.name == a:
-                fehler("WECHSEL muss direkt auf ein Element einer anderen Lane im selben Pool folgen")
-            neu("intermediateThrowEvent", a, b, unter=davor)
-        else:  # NACHRICHT
-            if not davor or davor.typ != "task":
-                fehler("NACHRICHT muss direkt auf die sendende AUFGABE folgen")
-            if not c:
-                fehler("NACHRICHT braucht Lane, Ereignis und Inhalt")
-            ziel = pool_von(a)
-            if ziel is davor.pool:
-                fehler("NACHRICHT muss in den anderen Pool gehen")
-            erste = ziel and not ziel.letzter
-            k = neu("startEvent" if erste else "intermediateCatchEvent", a, b, unter=davor)
-            k.nachricht = True
-            nachrichten.append(Objekt(von=davor, zu=k, name=c))
-
-    zeile = "Ende"
+                pool.lanes.append(Objekt(name=n))
+    z = None
     if not titel:
-        fehler("PROZESS fehlt")
-    if [p.name for p in pools] != ["Kunde", "Organisation"]:
-        fehler("Erst KUNDE, dann ORGANISATION anlegen")
+        fehler("Die Zeile PROZESS mit dem Namen fehlt")
+    if len(pools) != 2:
+        fehler("Es fehlt eine Zeile KUNDE oder ORGANISATION")
+    pools.sort(key=lambda p: p.name)
+
+    # Eine NACHRICHT gehört zur letzten AUFGABE des sendenden Pools. Steht dazwischen schon
+    # dessen WECHSEL oder ENDE, rückt diese Zeile hinter die Nachricht.
+    folge = []
+    for z in zeilen:
+        if z.art in ("PROZESS", "KUNDE", "ORGANISATION"):
+            continue
+        spaeter = []
+        if z.art == "NACHRICHT":
+            ziel = pool_zu(z.f[0])
+            for i in range(len(folge) - 1, -1, -1):
+                if pool_von(folge[i].f[0]) is ziel:
+                    continue
+                if folge[i].art not in ("WECHSEL", "ENDE"):
+                    break
+                spaeter.insert(0, folge.pop(i))
+        folge += [z, *spaeter]
+
+    for z in folge:
+        a, b, c = z.f[0], z.f[1], " | ".join(z.f[2:])
+        pool = pool_zu(a)
+        vor = pool.letzter
+        if z.art == "START":
+            if vor:
+                hinweise.append(f"Zeile {z.nr}: START weggelassen, der Pool {pool.name} hat schon einen Start.")
+            else:
+                neu("startEvent", a, b)
+        elif z.art == "AUFGABE":
+            if vor and vor.typ != "endEvent" and vor.lane is not lane_von(pool, a):
+                name = "Übergabe an " + lane_von(pool, a).name
+                wechsel(a, name)
+                hinweise.append(f'Zeile {z.nr}: Vor "{b}" fehlte eine Zeile WECHSEL. Das Ereignis heißt jetzt "{name}", '
+                                'besser ist ein Zustand wie "Antrag geprüft".')
+            neu("task", a, b, c)
+        elif z.art == "ENDE":
+            neu("endEvent", a, b)
+        elif z.art == "WECHSEL":
+            wechsel(a, b)
+        else:  # NACHRICHT
+            if not c:
+                fehler("NACHRICHT braucht drei Felder: Lane des Empfängers, Ereignis und Inhalt")
+            sender = next(p for p in pools if p is not pool)
+            von = sender.letzter
+            if not von or von.typ != "task":
+                fehler(f"Vor der NACHRICHT fehlt eine AUFGABE im Pool {sender.name}, die sie sendet")
+            andere = [n for n in nachrichten if n.von is von]
+            nummer = 0 if von is knoten[-1] else andere[-1].nummer + 1 if andere else 1
+            if nummer > 3:
+                fehler("Eine AUFGABE sendet zu viele Nachrichten, höchstens drei sind möglich")
+            k = neu("intermediateCatchEvent" if vor else "startEvent", a, b, unter=von, spalte=nummer > 0)
+            k.nachricht = True
+            nachrichten.append(Objekt(von=von, zu=k, name=c, nummer=nummer))
+    z = None
     if not knoten or knoten[0].pool is not pools[0]:
-        fehler("Der Prozess muss beim Kunden beginnen")
+        fehler("Der Prozess muss mit einem START beim Kunden beginnen")
     for p in pools:
         if not p.letzter or p.letzter.typ != "endEvent":
-            fehler(f"Im Pool {p.name} fehlt ENDE")
+            fehler(f"Im Pool {p.name} fehlt eine Zeile ENDE")
     if not any(n.zu.pool is pools[0] for n in nachrichten):
         fehler("Es fehlt eine NACHRICHT an den Kunden")
 
@@ -166,9 +226,14 @@ def lesen(text):
         else:
             p = [(v.x + v.b, v.my), (k.x - 24, v.my), (k.x - 24, k.my), (k.x, k.my)]
         fluesse.append(Objekt(id=k.fluss, von=v, zu=k, p=p))
+    # Weitere Nachrichten derselben Aufgabe laufen versetzt durch die Lane zu einer eigenen Spalte
     for n in nachrichten:
         n.p = senkrecht(n.von, n.zu)
-    return Objekt(titel=titel, pools=pools, knoten=knoten, nachrichten=nachrichten, fluesse=fluesse,
+        if n.nummer:
+            (_, y0), (_, y1) = n.p
+            x, y = n.von.mx + 25 * n.nummer, y0 + (1 if y1 > y0 else -1) * (44 - 12 * n.nummer)
+            n.p = [(x, y0), (x, y), (n.zu.mx, y), (n.zu.mx, y1)]
+    return Objekt(titel=titel, pools=pools, knoten=knoten, nachrichten=nachrichten, fluesse=fluesse, hinweise=hinweise,
                   breite=max(1830, rechts + 90))
 
 
@@ -222,7 +287,8 @@ def bpmn(m):
             form(l.id, 40, l.y, m.breite - 30, l.h, ' isHorizontal="true"')
     for k in m.knoten:
         # Beschriftung über das Ereignis, wenn von unten eine Linie ankommt
-        ly = k.y - 45 if k.unter and k.unter.my > k.my else k.y + 41
+        von = k.unter or k.vor
+        ly = k.y - 45 if von and von.my > k.my else k.y + 41
         form(k.id, k.x, k.y, k.b, k.h, "", "" if k.typ == "task" else
              f'<bpmndi:BPMNLabel><omgdc:Bounds x="{k.mx - 50}" y="{ly}" width="100" height="40"/></bpmndi:BPMNLabel>')
     for f in m.fluesse + m.nachrichten:
@@ -284,6 +350,7 @@ def dateiname(titel):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("liste", type=Path)
+    parser.add_argument("--version", action="version", version=f"adonis-bpmn-ko {VERSION}")
     parser.add_argument("--ordner", type=Path, default=Path("Create_BPMN"), help="Zielordner, Standard: Create_BPMN")
     parser.add_argument("--ersetzen", action="store_true", help="vorhandene Dateien überschreiben")
     args = parser.parse_args()
@@ -298,6 +365,8 @@ def main():
         args.ordner.mkdir(parents=True, exist_ok=True)
         ziel.write_text(inhalt, encoding="utf-8")
         print(f"BPMN-Datei:    {ziel.resolve()}")
+        for h in modell.hinweise:
+            print(f"HINWEIS        {h}")
         vorlage = vorlage_lesen()
         if vorlage:
             bibliothek = bpmn_js()

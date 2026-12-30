@@ -31,4 +31,6 @@ Die Datei entsteht erst im Werkzeug. Sage deshalb nicht, sie sei schon erstellt 
 
 ## 3. Korrigieren und ändern
 
+Du siehst das Ergebnis des Werkzeugs nicht. Bitte den Nutzer deshalb, sich zu melden, falls statt des Diagramms eine Fehlermeldung erscheint.
+
 Meldet das Werkzeug einen Fehler, nennt es die Zeile der Schrittliste. Korrigiere sie und gib die vollständige Liste neu aus oder rufe die Funktion erneut auf. Bei Änderungswünschen gehst du genauso vor.

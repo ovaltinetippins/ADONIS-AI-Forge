@@ -61,6 +61,12 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 - bpmn-js hat eine [eigene Lizenz](adonis-bpmn-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
 - Fehlt der Ordner `assets/bpmn-js`, nutzt die Seite eine einfache eigene Darstellung. Die BPMN-Datei ist in beiden Fällen gleich.
 
-## Paket für Agensi
+## Pakete und Version
 
-Bei Agensi läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen. `python3 skills/baue_agensi.py adonis-bpmn-ko-agensi.zip` baut deshalb eine eigene ZIP: Die Diagrammseite steckt dort im Skript `erstelle_modell.py`, bpmn-js entfällt, und die Seite nutzt die einfache Darstellung.
+`python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete mit der Versionsnummer aus `SKILL.md`:
+
+- `adonis-bpmn-ko-X.zip`: vollständiger Skill, z. B. für Claude Chat
+- `adonis-bpmn-ko-X-agensi.zip`: für Agensi. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen. Deshalb steckt die Diagrammseite im Skript `erstelle_modell.py`, bpmn-js entfällt, und die Seite nutzt die einfache Darstellung.
+- `adonis-ko-typingmind-X.zip`: Skill, beide Plugins und Anleitung für TypingMind
+
+Die Nummer steht auch in `vorschau.html`, `ko_werkzeug.html` und `erstelle_modell.py`. Das Skript bricht ab, wenn sie nicht überall gleich ist.

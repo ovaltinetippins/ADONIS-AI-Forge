@@ -1,0 +1,42 @@
+ADONIS KO-Skill %%VERSION%% für TypingMind
+==================================
+
+Entpacke zuerst dieses Paket. Es enthält:
+
+  adonis-bpmn-ko-%%VERSION%%-leicht.zip   der Skill (nicht entpacken)
+  KO-Modell-%%VERSION%%-bpmnio.json       Plugin, Diagramm wie auf bpmn.io
+  KO-Modell-%%VERSION%%-farbig.json       Plugin, einfaches farbiges Diagramm
+
+
+1. Altes entfernen
+------------------
+- Skill: unter "Installed" > "Skills" den Skill "Adonis Bpmn Ko" öffnen
+  und "Uninstall" wählen.
+- Plugins: "KO-Modell für ADONIS" und "KO-Modell für ADONIS (bpmn.io)"
+  löschen.
+
+2. Neues einrichten
+-------------------
+- Skill: "+ Add skill" > "From .zip file" und die Datei
+  adonis-bpmn-ko-%%VERSION%%-leicht.zip wählen.
+- Plugins: "Create new plugin" > "Import plugin from JSON". Du kannst
+  beide JSON-Dateien importieren.
+
+3. Im Chat einschalten
+----------------------
+Beginne einen neuen Chat und öffne das Plugin-Menü neben der Modellauswahl.
+
+  EIN   Adonis Bpmn Ko
+  EIN   KO-Modell %%VERSION%% bpmn.io   ODER   KO-Modell %%VERSION%% farbig
+
+Schalte immer nur eines der beiden KO-Modell-Plugins ein.
+
+4. Prüfen
+---------
+Unter dem Diagramm steht "Version %%VERSION%%". Steht dort nichts oder eine andere
+Nummer, ist noch ein altes Plugin aktiv.
+
+Erscheint statt des Diagramms eine Fehlermeldung, klicke auf "Text kopieren"
+und füge den Text in den Chat ein. Die KI schreibt die Liste dann neu.
+
+Die Menüpunkte können in deiner Sprache etwas anders heißen.
