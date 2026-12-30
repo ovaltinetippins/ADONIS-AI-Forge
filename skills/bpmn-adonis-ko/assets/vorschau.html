@@ -32,7 +32,7 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
   <button id="breite">Einpassen</button>
 </header>
 <div id="bild"></div>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 3.3</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.0</p>
 
 <script type="application/xml" id="modell">
 %%BPMN%%
@@ -94,6 +94,25 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
 
     var flaechen = el("g", {}, svg), linien = el("g", {}, svg), knoten = el("g", {}, svg), schrift = el("g", {}, svg);
 
+    function brief(g, cx, cy, dunkel) {
+      el("path", { d: "M" + (cx - 8) + " " + (cy - 5.5) + "h16v11h-16zl8 6l8-6", fill: dunkel ? "#1c2430" : "#fff", stroke: dunkel ? "#fff" : "#1c2430" }, g);
+    }
+    // Kennzeichen des Aufgabentyps oben links in der Aufgabe
+    function symbol(g, art, x, y) {
+      var i = el("g", { transform: "translate(" + x + " " + y + ")", fill: "none", stroke: "#1c2430", "stroke-width": 1.2 }, g);
+      if (art === "userTask") { el("circle", { cx: 8, cy: 4.5, r: 3.5 }, i); el("path", { d: "M1 16c0-9 14-9 14 0z" }, i); }
+      if (art === "manualTask") el("path", { d: "M1 6l5-4h3l-2 3h8v2h-6h6v2.5h-6h5.5v2.5h-5.5h4.5v2.5h-9l-3.5-2z" }, i);
+      if (art === "sendTask") brief(i, 9, 7, true);
+      if (art === "receiveTask") brief(i, 9, 7, false);
+      if (art === "scriptTask") el("path", { d: "M4 1h10c-5 5 3 9-2 14h-10c5-5-3-9 2-14zM5 5h5M5 8h6M6 11h5" }, i);
+      if (art === "businessRuleTask") { el("path", { d: "M1 2h15v12h-15zM1 9.5h15M6 6v8" }, i); el("path", { d: "M1 2h15v4h-15z", fill: "#1c2430" }, i); }
+      if (art === "serviceTask") {
+        el("circle", { cx: 8, cy: 8, r: 2.5 }, i);
+        el("circle", { cx: 8, cy: 8, r: 5 }, i);
+        el("circle", { cx: 8, cy: 8, r: 6.7, "stroke-width": 2.6, "stroke-dasharray": "2.6 2.66" }, i);
+      }
+    }
+
     formen.forEach(function (s) {
       var e = nachId[s.getAttribute("bpmnElement")], art = e.localName, name = e.getAttribute("name") || "", b = masse(s);
       if (art === "participant" || art === "lane") {
@@ -109,12 +128,24 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
         var cx = b.x + b.w / 2, cy = b.y + b.h / 2, radius = b.w / 2;
         el("circle", { cx: cx, cy: cy, r: radius, fill: "#fff", stroke: "#1c2430", "stroke-width": art === "endEvent" ? 3.5 : 1.5 }, g);
         if (/^intermediate/.test(art)) el("circle", { cx: cx, cy: cy, r: radius - 3.5, fill: "none", stroke: "#1c2430", "stroke-width": 1.5 }, g);
-        if (alle(e, "messageEventDefinition").length)
-          el("path", { d: "M" + (cx - 8) + " " + (cy - 5.5) + "h16v11h-16zl8 6l8-6", fill: "#fff", stroke: "#1c2430" }, g);
+        if (alle(e, "messageEventDefinition").length) brief(g, cx, cy, /Throw|end/.test(art));
+        if (alle(e, "timerEventDefinition").length) {
+          el("circle", { cx: cx, cy: cy, r: 9.5, fill: "#fff", stroke: "#1c2430" }, g);
+          el("path", { d: "M" + cx + " " + (cy - 7) + "v7l5 3", fill: "none", stroke: "#1c2430", "stroke-width": 1.5 }, g);
+        }
         var l = alle(s, "BPMNLabel")[0], lb = l && alle(l, "Bounds").length ? masse(l) : null;
         var oben = lb && lb.y < b.y;
         text(schrift, { x: cx - 57, y: oben ? b.y - 50 : b.y + b.h + 5, w: 114, h: 45 }, name, oben ? "unten" : "oben");
+      } else if (art === "dataObjectReference" || art === "dataStoreReference") {
+        el("path", { d: art === "dataObjectReference" ? "M" + b.x + " " + b.y + "h36l12 12v44h-48zM" + (b.x + 36) + " " + b.y + "v12h12"
+          : "M" + b.x + " " + (b.y + 7) + "v36c0 9 50 9 50 0v-36c0 -9 -50 -9 -50 0c0 9 50 9 50 0", fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
+        var dl = alle(s, "BPMNLabel")[0];
+        if (dl) text(schrift, masse(dl), name, "oben");
+      } else if (art === "textAnnotation") {
+        el("path", { d: "M" + (b.x + 10) + " " + b.y + "h-10v" + b.h + "h10", fill: "none", stroke: "#1c2430" }, g);
+        text(schrift, { x: b.x + 6, y: b.y, w: b.w - 6, h: b.h }, alle(e, "text")[0].textContent, "links");
       } else {
+        symbol(schrift, art, b.x + 7, b.y + 6);
         el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8, fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
         var inhalt = el("g", { "pointer-events": "none" }, schrift);
         text(inhalt, { x: b.x + 5, y: b.y + 3, w: b.w - 10, h: b.h - 6 }, name);
@@ -128,6 +159,10 @@ body.bpmnio { display: flex; flex-direction: column; height: 100vh; }
       var nachricht = e.localName === "messageFlow";
       var a = { points: p.map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "#1c2430", "stroke-width": 1.5,
         "marker-end": nachricht ? "url(#offen)" : "url(#voll)" };
+      if (/ssociation$/.test(e.localName)) {
+        a["stroke-dasharray"] = "1.5 4";
+        if (e.localName === "association") delete a["marker-end"];
+      }
       if (nachricht) { a["stroke-dasharray"] = "7 5"; a["marker-start"] = "url(#kreis)"; }
       el("polyline", a, linien);
       if (e.getAttribute("name")) {

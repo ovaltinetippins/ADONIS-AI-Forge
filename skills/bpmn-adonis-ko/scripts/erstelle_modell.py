@@ -24,8 +24,11 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "3.3"
-ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", "NACHRICHT", "WECHSEL", "ENDE")
+VERSION = "4.0"
+ANHANG = ("EINGABE", "AUSGABE", "NOTIZ")
+ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
+TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
+         "senden": "sendTask", "empfangen": "receiveTask", "geschäftsregel": "businessRuleTask", "skript": "scriptTask"}
 # Inhalt von assets/vorschau.html, wird von skills/baue_pakete.py eingesetzt
 VORLAGE = ""
 
@@ -38,6 +41,16 @@ class Objekt:
     def __init__(self, **werte):
         self.id = str(uuid.uuid4())
         self.__dict__.update(werte)
+
+
+def umbruch(text, breite):
+    """Schätzt die Zahl der Zeilen bei höchstens breite Zeichen je Zeile."""
+    zeilen, platz = 1, breite
+    for wort in text.split():
+        if len(wort) > platz and platz < breite:
+            zeilen, platz = zeilen + 1, breite
+        zeilen, platz = zeilen + (len(wort) - 1) // breite, platz - len(wort) % breite - 1
+    return zeilen
 
 
 def attr(text):
@@ -86,36 +99,62 @@ def lesen(text):
                    + ". Vorhanden: " + ", ".join(l.name for p in pools for l in p.lanes))
         return pool
 
-    def neu(typ, lane, name, doku="", unter=None, spalte=False):
+    def neu(typ, lane, name, doku="", unter=None, spalte=False, anhang=()):
         """unter: Element, von dem die Linie senkrecht ankommt; spalte: eigene Spalte statt genau darunter"""
         nonlocal rechts
         pool = pool_zu(lane)
         vor = pool.letzter
         if not name:
             fehler("Name fehlt")
-        if typ == "task" and not doku:
+        aufgabe = typ in TYPEN.values()
+        if aufgabe and not doku:
             fehler("Beschreibung der Aufgabe fehlt")
         if vor and vor.typ == "endEvent":
             fehler(f"Im Pool {pool.name} steht schon ein ENDE, danach darf dort nichts mehr kommen")
         if not vor and typ != "startEvent":
             fehler(f"Der Pool {pool.name} hat noch keinen Start. " + (
                 "Es fehlt eine Zeile START" if pool.name == "Kunde" else "Er beginnt mit einer NACHRICHT vom Kunden"))
-        b, h = (151, 76) if typ == "task" else (36, 36)
-        x = unter.mx - 18 if unter and not spalte else rechts + 66
+        b, h, halb = (151, 76, 76) if aufgabe else (36, 36, 18)
+        if aufgabe and unter and not spalte and not unter.aufgabe:  # Platz für die Aufgabe unter einem Ereignis
+            unter.x, unter.mx, rechts = unter.x + 58, unter.mx + 58, rechts + 58
+        x = unter.mx - halb if unter and not spalte else rechts + 66
         k = Objekt(typ=typ, name=name, doku=doku, pool=pool, lane=lane_von(pool, lane), vor=vor, nach=None, unter=unter,
-                   b=b, h=h, x=x, mx=x + (76 if typ == "task" else 18), fluss=str(uuid.uuid4()), nachricht=False)
-        rechts = max(rechts, x + (93 if spalte else b))
+                   b=b, h=h, x=x, mx=x + halb, fluss=str(uuid.uuid4()), nachricht=False, frist=False, aufgabe=aufgabe, sendet=False, zeile=z, anhang=[])
+        rechts = max(rechts, x + (93 if spalte and not aufgabe else b))
+        # Dokumente, Speicher und Notizen: erstes Dokument links der Mitte, alles Weitere rechts davon
+        frei, links = x + 84, True
+        for art, text, speicher in anhang:
+            notiz = art == "NOTIZ"
+            breite = 90 if not notiz else 140 if len(text) <= 80 else 200
+            if links and not notiz:
+                mx, links = x + 24, False
+            else:
+                mx, frei = frei + (22 if notiz else 45), frei + breite + 10
+            hoehe = 14 * umbruch(text, breite // 7 if notiz else 15) + 10 if notiz else 50 if speicher else 56
+            k.anhang.append(Objekt(art=art, name=text, speicher=speicher, notiz=notiz, mx=mx, h=hoehe, verb=str(uuid.uuid4()),
+                                   b=breite if notiz else 50 if speicher else 48))
+            a = k.anhang[-1]
+            a.ref = ("_" if notiz or speicher else "dataObjectReference_") + a.id
+            rechts = max(rechts, frei - 10)
         if vor:
             vor.nach = k
         pool.letzter = k
         knoten.append(k)
         return k
 
-    def wechsel(lane, name):
+    def wechsel(lane, name, typ="intermediateThrowEvent"):
         pool = pool_zu(lane)
         vor = pool.letzter
-        darunter = vor and vor is knoten[-1] and vor.typ == "task" and vor.lane is not lane_von(pool, lane)
-        neu("intermediateThrowEvent", lane, name, unter=vor if darunter else None)
+        darunter = vor and vor is knoten[-1] and vor.aufgabe and vor.lane is not lane_von(pool, lane)
+        return neu(typ, lane, name, unter=vor if darunter else None)
+
+    def aufgabe(lane, typ, unter=None, spalte=False):
+        """Legt die Aufgabe aus der Zeile z an."""
+        if typ == "receiveTask" and not unter:
+            typ = "task"
+            hinweise.append(f'Zeile {z.nr}: "{z.f[1]}" ist jetzt vom Typ Einfach. Empfangen geht nur direkt nach einer NACHRICHT '
+                            "an dieselbe Lane, wenn der Pool dort schon arbeitet.")
+        return neu(typ, lane, z.f[1], " | ".join(z.f[2:]), unter, spalte, z.anhang)
 
     for z in zeilen:
         if z.art == "PROZESS":
@@ -139,10 +178,37 @@ def lesen(text):
         fehler("Es fehlt eine Zeile KUNDE oder ORGANISATION")
     pools.sort(key=lambda p: p.name)
 
-    # Eine NACHRICHT gehört zur letzten AUFGABE des sendenden Pools. Steht dazwischen schon
+    # Aufgabentyp abtrennen, EINGABE, AUSGABE und NOTIZ der Aufgabe darüber zuordnen
+    letzte, ablauf = None, []
+    for z in zeilen:
+        if z.art == "AUFGABE":
+            letzte, z.anhang, z.typ, typ = z, [], "task", ""
+            if len(z.f) > 2:
+                typ = re.sub(r"[-\s]*(aufgabe|task)$|[*`]", "", z.f[2].lower())
+            if typ in TYPEN:
+                z.typ = TYPEN[typ]
+                del z.f[2]
+            elif len(z.f) > 3 and " " not in z.f[2]:
+                fehler(f'Aufgabentyp "{z.f[2]}" ist unbekannt. Erlaubt sind ' + ", ".join(t.capitalize() for t in TYPEN))
+        elif z.art in ANHANG:
+            f = [t for t in z.f if t]
+            if len(f) > 1 and pool_von(f[0]):
+                f = f[1:]
+            if not letzte or not f:
+                fehler(f"{z.art} " + ("braucht einen Text" if letzte else "steht vor der ersten AUFGABE, gehört aber direkt hinter eine"))
+            if len(letzte.anhang) > 3:
+                fehler("Zu einer AUFGABE passen höchstens vier Zeilen EINGABE, AUSGABE und NOTIZ")
+            text = " | ".join(f) if z.art == "NOTIZ" else f[0]
+            if len(text) > (140 if z.art == "NOTIZ" else 40):
+                fehler(f"Der Text ist zu lang, höchstens {140 if z.art == 'NOTIZ' else 40} Zeichen")
+            letzte.anhang.append((z.art, text, z.art != "NOTIZ" and "speicher" in " ".join(f[1:]).lower()))
+            continue
+        ablauf.append(z)
+
+    # Eine NACHRICHT gehört zur letzten AUFGABE oder SENDEN-Zeile des sendenden Pools. Steht dazwischen schon
     # dessen WECHSEL oder ENDE, rückt diese Zeile hinter die Nachricht.
     folge = []
-    for z in zeilen:
+    for z in ablauf:
         if z.art in ("PROZESS", "KUNDE", "ORGANISATION"):
             continue
         spaeter = []
@@ -155,6 +221,14 @@ def lesen(text):
                     break
                 spaeter.insert(0, folge.pop(i))
         folge += [z, *spaeter]
+    # Folgt im empfangenden Pool eine AUFGABE vom Typ Empfangen, kommt die Nachricht direkt dort an
+    for i, z in enumerate(folge):
+        z.empfang = None
+        if z.art == "NACHRICHT":
+            danach = next((f for f in folge[i + 1:] if pool_von(f.f[0]) is pool_von(z.f[0])), None)
+            if danach and danach.art == "AUFGABE" and danach.typ == "receiveTask":
+                z.empfang = danach
+                folge.remove(danach)
 
     for z in folge:
         a, b, c = z.f[0], z.f[1], " | ".join(z.f[2:])
@@ -171,9 +245,13 @@ def lesen(text):
                 wechsel(a, name)
                 hinweise.append(f'Zeile {z.nr}: Vor "{b}" fehlte eine Zeile WECHSEL. Das Ereignis heißt jetzt "{name}", '
                                 'besser ist ein Zustand wie "Antrag geprüft".')
-            neu("task", a, b, c)
+            aufgabe(a, z.typ)
         elif z.art == "ENDE":
             neu("endEvent", a, b)
+        elif z.art == "FRIST":
+            wechsel(a, b, "intermediateCatchEvent").frist = True
+        elif z.art == "SENDEN":
+            neu("intermediateThrowEvent", a, b).sendet = True
         elif z.art == "WECHSEL":
             wechsel(a, b)
         else:  # NACHRICHT
@@ -181,16 +259,36 @@ def lesen(text):
                 fehler("NACHRICHT braucht drei Felder: Lane des Empfängers, Ereignis und Inhalt")
             sender = next(p for p in pools if p is not pool)
             von = sender.letzter
-            if not von or von.typ != "task":
-                fehler(f"Vor der NACHRICHT fehlt eine AUFGABE im Pool {sender.name}, die sie sendet")
+            if not von or not (von.aufgabe or von.sendet) or von.typ == "receiveTask":
+                fehler(f"Vor der NACHRICHT fehlt im Pool {sender.name} eine AUFGABE oder Zeile SENDEN, von der sie ausgeht"
+                       + (". Eine AUFGABE vom Typ Empfangen kann nichts senden" if von and von.typ == "receiveTask" else ""))
             andere = [n for n in nachrichten if n.von is von]
             nummer = 0 if von is knoten[-1] else andere[-1].nummer + 1 if andere else 1
             if nummer > 3:
                 fehler("Eine AUFGABE sendet zu viele Nachrichten, höchstens drei sind möglich")
-            k = neu("intermediateCatchEvent" if vor else "startEvent", a, b, unter=von, spalte=nummer > 0)
-            k.nachricht = True
+            if von.sendet and andere:
+                fehler("Nach SENDEN ist nur eine NACHRICHT möglich")
+            direkt = z.empfang and vor and vor.typ != "endEvent" and vor.lane is lane_von(pool, a) \
+                and lane_von(pool, a) is lane_von(pool, z.empfang.f[0])
+            if direkt:
+                z = z.empfang
+                k = aufgabe(a, "receiveTask", von, nummer > 0)
+            else:
+                k = neu("intermediateCatchEvent" if vor else "startEvent", a, b or c, unter=von, spalte=nummer > 0)
+                k.nachricht = True
+                if z.empfang:
+                    folge_lane = lane_von(pool, z.empfang.f[0])
+                    z = z.empfang
+                    if k.lane is not folge_lane:
+                        wechsel(z.f[0], "Übergabe an " + folge_lane.name)
+                    aufgabe(z.f[0], z.typ)
             nachrichten.append(Objekt(von=von, zu=k, name=c, nummer=nummer))
     z = None
+    for k in knoten:
+        if (k.sendet or k.typ == "sendTask") and not any(n.von is k for n in nachrichten):
+            hinweise.append(f'Zeile {k.zeile.nr}: Zu "{k.name}" fehlt eine Zeile NACHRICHT. Es ist jetzt '
+                            + ("ein einfaches Zwischenereignis." if k.sendet else "eine Aufgabe vom Typ Einfach."))
+            k.sendet, k.typ = False, "task" if k.aufgabe else k.typ
     if not knoten or knoten[0].pool is not pools[0]:
         fehler("Der Prozess muss mit einem START beim Kunden beginnen")
     for p in pools:
@@ -203,13 +301,27 @@ def lesen(text):
     for p in pools:
         p.y = y
         for l in p.lanes:
-            l.y, l.h = y, 190 if len(p.lanes) > 1 else 380
+            # Dokumente und Notizen stehen beim Kunden über, in der Organisation unter der Aufgabe
+            platz = 70 if any(k.anhang for k in knoten if k.lane is l) else 0
+            l.y, l.h, l.mitte = (y, 190 + platz, 95 + (platz if p is pools[0] else 0)) if len(p.lanes) > 1 else (y, 380, 190)
             y += l.h
         p.h = y - p.y
         y += 10
     for k in knoten:
-        k.my = k.lane.y + k.lane.h // 2
+        k.my = k.lane.y + k.lane.mitte
         k.y = k.my - k.h // 2
+        seite = -1 if k.pool is pools[0] else 1
+        for a in k.anhang:
+            kante = k.my + 38 * seite
+            a.x = a.mx - (22 if a.notiz else a.b // 2)
+            a.y = kante + 24 if seite > 0 else kante - 24 - a.h
+            a.lh = 14 * min(3, umbruch(a.name, 15))
+            a.ly = a.y + a.h + 4 if seite > 0 else a.y - 4 - a.lh
+            a.p = [(a.mx, kante), (a.mx, kante + 24 * seite)]
+            if a.mx > k.x + 143:
+                a.p[:1] = [(k.x + 143, kante), (k.x + 143, kante + 12 * seite), (a.mx, kante + 12 * seite)]
+            if a.art == "EINGABE":
+                a.p.reverse()
 
     def senkrecht(v, z):
         return [(v.mx, v.y + v.h), (v.mx, z.y)] if v.my < z.my else [(v.mx, v.y), (v.mx, z.y + z.h)]
@@ -231,7 +343,7 @@ def lesen(text):
         n.p = senkrecht(n.von, n.zu)
         if n.nummer:
             (_, y0), (_, y1) = n.p
-            x, y = n.von.mx + 25 * n.nummer, y0 + (1 if y1 > y0 else -1) * (44 - 12 * n.nummer)
+            x, y = n.von.mx + (25 * n.nummer if n.von.aufgabe else 0), y0 + (1 if y1 > y0 else -1) * (44 - 12 * n.nummer)
             n.p = [(x, y0), (x, y), (n.zu.mx, y), (n.zu.mx, y1)]
     return Objekt(titel=titel, pools=pools, knoten=knoten, nachrichten=nachrichten, fluesse=fluesse, hinweise=hinweise,
                   breite=max(1830, rechts + 90))
@@ -252,7 +364,7 @@ def bpmn(m):
                 f'<adonis:value>{wert}</adonis:value><adonis:metavalue/></adonis:attribute>')
 
     def form(ident, x, y, b, h, mehr="", innen=""):
-        z.append(f'<bpmndi:BPMNShape bpmnElement="_{ident}"{mehr}><omgdc:Bounds x="{x}" y="{y}" width="{b}" '
+        z.append(f'<bpmndi:BPMNShape bpmnElement="{ident}"{mehr}><omgdc:Bounds x="{x}" y="{y}" width="{b}" '
                  f'height="{h}"/>{innen}</bpmndi:BPMNShape>')
 
     for p in m.pools:
@@ -274,24 +386,50 @@ def bpmn(m):
             innen = f'<documentation textFormat="text/plain">{escape(k.doku)}</documentation>' if k.doku else ""
             innen += f'<incoming>_{k.fluss}</incoming>' if k.vor else ""
             innen += f'<outgoing>_{k.nach.fluss}</outgoing>' if k.nach else ""
-            innen += f'<messageEventDefinition id="messageEventDefinition_{k.id}"/>' if k.nachricht else ""
-            mehr = ' isForCompensation="false"' if k.typ == "task" else ""
+            innen += f'<messageEventDefinition id="messageEventDefinition_{k.id}"/>' if k.nachricht or k.sendet else ""
+            innen += f'<timerEventDefinition id="timerEventDefinition_{k.id}"/>' if k.frist else ""
+            ein, aus = ([a for a in k.anhang if a.art == art] for art in ("EINGABE", "AUSGABE"))
+            # Aufbau wie im ADONIS-Export
+            if ein or aus:
+                def satz(tag, liste):
+                    refs = "".join(f"<{tag}Refs>{tag}_{a.verb}</{tag}Refs>" for a in liste)
+                    return f"<{tag[4:].lower()}Set>{refs}</{tag[4:].lower()}Set>"
+                innen += "<ioSpecification>" + "".join(f'<dataInput id="dataInput_{a.verb}"/>' for a in ein) + "".join(
+                    f'<dataOutput id="dataOutput_{a.verb}"/>' for a in aus) + satz("dataInput", ein) + satz("dataOutput", aus) + "</ioSpecification>"
+            for a in ein:
+                innen += (f'<dataInputAssociation id="_{a.verb}"><sourceRef>{a.ref}</sourceRef>'
+                          f'<targetRef>dataInput_{a.verb}</targetRef></dataInputAssociation>')
+            for a in aus:
+                innen += (f'<dataOutputAssociation id="_{a.verb}"><sourceRef>dataOutput_{a.verb}</sourceRef>'
+                          f'<targetRef>{a.ref}</targetRef></dataOutputAssociation>')
+            mehr = ' isForCompensation="false"' if k.aufgabe else ""
             z.append(f'<{k.typ} name="{attr(k.name)}" id="_{k.id}"{mehr}>{innen}</{k.typ}>')
+            for a in ein + aus:
+                z.append(f'<dataStoreReference name="{attr(a.name)}" id="{a.ref}"/>' if a.speicher else
+                         f'<dataObjectReference id="{a.ref}" name="{attr(a.name)}" dataObjectRef="_{a.id}"/>'
+                         f'<dataObject name="{attr(a.name)}" id="_{a.id}"/>')
         for f in (f for f in m.fluesse if f.zu.pool is p):
             z.append(f'<sequenceFlow sourceRef="_{f.von.id}" targetRef="_{f.zu.id}" id="_{f.id}"/>')
+        for k in (k for k in m.knoten if k.pool is p):
+            for a in (a for a in k.anhang if a.notiz):
+                z.append(f'<textAnnotation id="_{a.id}"><text>{escape(a.name)}</text></textAnnotation>'
+                         f'<association id="_{a.verb}" sourceRef="_{k.id}" targetRef="_{a.id}" associationDirection="None"/>')
         z.append('</process>')
     z.append(f'<bpmndi:BPMNDiagram id="BPMNDiagram_{uuid.uuid4()}"><bpmndi:BPMNPlane bpmnElement="Collaboration_{kollab}">')
     for p in m.pools:
-        form(p.id, 10, p.y, m.breite, p.h, ' isHorizontal="true"')
+        form("_" + p.id, 10, p.y, m.breite, p.h, ' isHorizontal="true"')
         for l in p.lanes:
-            form(l.id, 40, l.y, m.breite - 30, l.h, ' isHorizontal="true"')
+            form("_" + l.id, 40, l.y, m.breite - 30, l.h, ' isHorizontal="true"')
     for k in m.knoten:
-        # Beschriftung über das Ereignis, wenn von unten eine Linie ankommt
+        # Beschriftung über das Ereignis, wenn unten eine Linie ankommt oder abgeht
         von = k.unter or k.vor
-        ly = k.y - 45 if von and von.my > k.my else k.y + 41
-        form(k.id, k.x, k.y, k.b, k.h, "", "" if k.typ == "task" else
+        ly = k.y - 45 if von and von.my > k.my or k.sendet and k.pool is m.pools[0] else k.y + 41
+        form("_" + k.id, k.x, k.y, k.b, k.h, "", "" if k.aufgabe else
              f'<bpmndi:BPMNLabel><omgdc:Bounds x="{k.mx - 50}" y="{ly}" width="100" height="40"/></bpmndi:BPMNLabel>')
-    for f in m.fluesse + m.nachrichten:
+        for a in k.anhang:
+            form(a.ref, a.x, a.y, a.b, a.h, "", "" if a.notiz else
+                 f'<bpmndi:BPMNLabel><omgdc:Bounds x="{a.mx - 45}" y="{a.ly}" width="90" height="{a.lh}"/></bpmndi:BPMNLabel>')
+    for f in m.fluesse + m.nachrichten + [Objekt(id=a.verb, p=a.p) for k in m.knoten for a in k.anhang]:
         punkte = "".join(f'<omgdi:waypoint x="{x}" y="{y}"/>' for x, y in f.p)
         z.append(f'<bpmndi:BPMNEdge bpmnElement="_{f.id}">{punkte}</bpmndi:BPMNEdge>')
     z += ['</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>', '</definitions>', '']

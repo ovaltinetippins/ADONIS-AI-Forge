@@ -14,7 +14,7 @@ NAME = "bpmn-adonis-ko"
 # Bei Agensi heißt der Skill anders und hat eine eigene Versionsnummer. CO: Customer/Organisation
 NAME_AGENSI = "bpmn-adonis-co"
 TITEL = "BPMN Diagram for ADONIS (Customer/Organisation)"
-VERSION = "3.4"
+VERSION = "4.0"
 HINWEIS = "Independent skill, not a product of BOC Group, the maker of ADONIS."
 # Kurzbeschreibung für das Angebot, das Formular von Agensi liest sie aus SKILL.md (höchstens 300 Zeichen)
 SUMMARY = ("Turns the description of an administrative process into a BPMN 2.0 model for import into ADONIS, including "
@@ -157,8 +157,8 @@ def anpassen(dateien, version):
             (f"Dieser Skill heißt BPMN ADONIS KO, Version {version}.",
              "CO steht für Customer/Organisation, im Modell heißen die Pools Kunde und Organisation. "
              f"Dieser Skill heißt {TITEL}, Version {version}."),
-            ("Pools Kunde und Organisation (KO).", "Pools Kunde und Organisation (Customer/Organisation, CO)."),
-            ("Modelle mit IT-Pool (KOI)", "Modelle mit IT-Pool"),
+            ("Pools Kunde und Organisation (KO),", "Pools Kunde und Organisation (Customer/Organisation, CO),"),
+            ("für Modelle mit IT-Pool (KOI)", "für Modelle mit IT-Pool"),
             (f"name: {NAME}\n", f"name: {NAME}\nsummary: '{SUMMARY}'\n"),
             ("Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.",
              "Die bpmn.io view nutzt das npm-Paket bpmn-js, für das eine eigene Lizenz gilt."),

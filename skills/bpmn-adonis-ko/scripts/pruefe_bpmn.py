@@ -19,7 +19,10 @@ BOC = "http://www.boc-group.com"
 
 UUID = r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 PREFIX = {"definitions": "definition__", "collaboration": "Collaboration_",
-          "process": "process_", "laneSet": "laneSet_"}
+          "process": "process_", "laneSet": "laneSet_",
+          "dataObjectReference": "dataObjectReference_", "dataInput": "dataInput_", "dataOutput": "dataOutput_"}
+TASKS = {"task", "userTask", "manualTask", "serviceTask", "sendTask", "receiveTask", "businessRuleTask", "scriptTask"}
+DATA = {"dataObjectReference", "dataStoreReference"}
 EVENTS = {"startEvent", "endEvent", "intermediateThrowEvent", "intermediateCatchEvent"}
 # Kinder eines Prozesses, die keine Ablaufelemente sind
 NEUTRAL = {"laneSet", "sequenceFlow", "documentation", "extensionElements",
@@ -88,7 +91,7 @@ class Check:
     # --- Pools, Lanes, Ablauf ---------------------------------------------
     def pools(self, collab):
         self.node, self.pool_of, self.lane_of = {}, {}, {}
-        self.flows, self.lanes, self.order = [], {}, {}
+        self.flows, self.lanes, self.order, self.extra, self.links = [], {}, {}, {}, []
         parts = collab.findall(BPMN + "participant")
         names = [p.get("name") for p in parts]
         if sorted(n or "" for n in names) != ["Kunde", "Organisation"]:
@@ -111,11 +114,12 @@ class Check:
         for el in proc:
             if not el.tag.startswith(BPMN) or local(el) in NEUTRAL:
                 continue
-            if local(el) != "task" and local(el) not in EVENTS:
+            if local(el) not in TASKS | EVENTS:
                 self.err(f"Pool {pool}: {label(el)} ist in KO-Modellen nicht vorgesehen")
             nodes[el.get("id")] = el
             self.pool_of[el.get("id")] = pool
         self.node.update(nodes)
+        self.extras(pool, proc, nodes)
 
         lanes = proc.findall(f"{BPMN}laneSet/{BPMN}lane")
         self.lanes[pool] = lanes
@@ -145,11 +149,44 @@ class Check:
                 self.err(f"Pool {pool}: genau ein {kind} erwartet, gefunden: {n}")
         self.sequence(pool, proc, nodes)
 
+    def extras(self, pool, proc, nodes):
+        """Dokumente, Datenspeicher und Anmerkungen samt ihren Verbindungen."""
+        extra = {e.get("id"): e for e in proc if local(e) in DATA or local(e) == "textAnnotation"}
+        objects = {e.get("id") for e in proc.findall(BPMN + "dataObject")}
+        links = [(a, a.get("sourceRef"), a.get("targetRef")) for a in proc.findall(BPMN + "association")]
+        for i, el in nodes.items():
+            for a in el.findall(BPMN + "dataInputAssociation"):
+                links.append((a, (a.findtext(BPMN + "sourceRef") or "").strip(), i))
+            for a in el.findall(BPMN + "dataOutputAssociation"):
+                links.append((a, i, (a.findtext(BPMN + "targetRef") or "").strip()))
+            # Jede Verbindung braucht ihren Eintrag in ioSpecification
+            io = el.find(BPMN + "ioSpecification")
+            for kind, end in (("Input", "targetRef"), ("Output", "sourceRef")):
+                have = [d.get("id") for d in io.findall(BPMN + "data" + kind)] if io is not None else []
+                want = [(a.findtext(BPMN + end) or "").strip() for a in el.findall(f"{BPMN}data{kind}Association")]
+                if sorted(have) != sorted(want):
+                    self.err(f"{label(el)}: data{kind} in ioSpecification passt nicht zu den Verbindungen")
+        used = set()
+        for a, s, t in links:
+            if not (s in nodes and t in extra or s in extra and t in nodes):
+                self.err(f"Pool {pool}: {local(a)} {a.get('id')} verbindet kein Element mit Dokument, Speicher oder Anmerkung")
+            used |= {s, t}
+            self.links.append((a, s, t))
+        for i, e in extra.items():
+            text = e.get("name") if local(e) in DATA else e.findtext(BPMN + "text")
+            if not (text or "").strip():
+                self.err(f"Pool {pool}: {local(e)} {i} hat keinen Text")
+            if local(e) == "dataObjectReference" and e.get("dataObjectRef") not in objects:
+                self.err(f"{label(e)}: dataObjectRef zeigt ins Leere")
+            if i not in used:
+                self.err(f"{label(e)} ist mit keinem Element verbunden")
+        self.extra.update({i: (e, pool) for i, e in extra.items()})
+
     def content(self, el):
         name = (el.get("name") or "").strip()
         if not name:
             self.err(f"{label(el)} hat keinen Namen")
-        if local(el) != "task":
+        if local(el) not in TASKS:
             return
         doc = el.find(BPMN + "documentation")
         text = (doc.text or "").strip() if doc is not None else ""
@@ -199,7 +236,7 @@ class Check:
 
     # --- Nachrichtenflüsse --------------------------------------------------
     def messages(self, collab):
-        dirs, targets = set(), set()
+        dirs, targets, sources = set(), set(), set()
         for m in collab.findall(BPMN + "messageFlow"):
             s, t = m.get("sourceRef"), m.get("targetRef")
             if s not in self.node or t not in self.node:
@@ -207,6 +244,7 @@ class Check:
                 continue
             self.flows.append(m)
             targets.add(t)
+            sources.add(s)
             a, b = self.pool_of[s], self.pool_of[t]
             if a == b:
                 self.err(f"{label(m)} verbindet Elemente im selben Pool")
@@ -219,8 +257,15 @@ class Check:
             if (a, b) not in dirs:
                 self.err(f"Kein Nachrichtenfluss {a} → {b}")
         for i, el in self.node.items():
-            receives = local(el) in ("startEvent", "intermediateCatchEvent") and \
-                el.find(BPMN + "messageEventDefinition") is not None
+            message = el.find(BPMN + "messageEventDefinition") is not None
+            receives = local(el) == "receiveTask" or local(el) in ("startEvent", "intermediateCatchEvent") and message
+            sends = local(el) == "sendTask" or local(el) in ("endEvent", "intermediateThrowEvent") and message
+            if local(el) == "intermediateCatchEvent" and not message and el.find(BPMN + "timerEventDefinition") is None:
+                self.err(f"{label(el)} wartet weder auf eine Nachricht noch auf eine Frist")
+            if sends and i not in sources:
+                self.err(f"{label(el)} soll eine Nachricht senden, hat aber keinen Nachrichtenfluss")
+            if i in sources and not sends and local(el) not in TASKS - {"receiveTask"}:
+                self.err(f"{label(el)} kann keine Nachricht senden")
             if receives and i not in targets:
                 self.err(f"{label(el)} wartet auf eine Nachricht, erhält aber keine")
             if i in targets and not receives:
@@ -255,10 +300,10 @@ class Check:
                 self.err(f"Diagrammeintrag verweist auf unbekanntes Element {ref}")
         parts = {p.get("name"): p for p in collab.findall(BPMN + "participant")}
         containers = list(parts.values()) + [l for ls in self.lanes.values() for l in ls]
-        for el in containers + list(self.node.values()):
+        for el in containers + list(self.node.values()) + [e for e, _ in self.extra.values()]:
             if el.get("id") not in shapes:
                 self.err(f"{label(el)} fehlt im Diagramm")
-        for f in self.flows:
+        for f in self.flows + [a for a, _, _ in self.links]:
             if f.get("id") not in edges:
                 self.err(f"{label(f)} fehlt im Diagramm")
 
@@ -294,12 +339,12 @@ class Check:
                     self.err(f"Pool {pool}: Summe der Lanehöhen entspricht nicht der Poolhöhe")
 
     def layout_nodes(self, shapes):
-        rows = {}
+        rows, middle = {}, {}
         for i, el in self.node.items():
             if i not in shapes:
                 continue
             x, y, w, h = shapes[i][0]
-            want = (151, 76) if local(el) == "task" else (36, 36)
+            want = (151, 76) if local(el) in TASKS else (36, 36)
             if (w, h) != want:
                 self.err(f"{label(el)}: Größe {w:g}×{h:g} statt {want[0]}×{want[1]}")
             lane = shapes.get(self.lane_of.get(i))
@@ -307,8 +352,8 @@ class Check:
                 lx, ly, lw, lh = lane[0]
                 if x < lx or y < ly or x + w > lx + lw or y + h > ly + lh:
                     self.err(f"{label(el)} liegt außerhalb seiner Lane")
-                elif abs((y + h / 2) - (ly + lh / 2)) > 1:
-                    self.err(f"{label(el)} liegt nicht auf der Mittellinie seiner Lane")
+                elif abs((y + h / 2) - middle.setdefault(self.lane_of.get(i), y + h / 2)) > 1:
+                    self.err(f"{label(el)} liegt nicht auf einer Linie mit den anderen Elementen seiner Lane")
             rows.setdefault(self.lane_of.get(i), []).append((x, x + w, el))
         for row in rows.values():
             row.sort(key=lambda r: r[0])
@@ -318,6 +363,17 @@ class Check:
                     self.err(f"{label(a[2])} und {label(b[2])} überlappen")
                 elif gap < 60:
                     self.warn(f"Nur {gap:g} px zwischen {label(a[2])} und {label(b[2])}")
+        boxes = {i: shapes[i][0] for i in list(self.node) + list(self.extra) if i in shapes}
+        for i, (e, pool) in self.extra.items():
+            if i not in boxes:
+                continue
+            x, y, w, h = boxes[i]
+            if not any(lx <= x and ly <= y and x + w <= lx + lw and y + h <= ly + lh for lx, ly, lw, lh in
+                       (shapes[l.get("id")][0] for l in self.lanes[pool] if l.get("id") in shapes)):
+                self.err(f"{label(e)} liegt außerhalb der Lanes seines Pools")
+            for j, (a, b, c, d) in boxes.items():
+                if i != j and x < a + c and a < x + w and y < b + d and b < y + h:
+                    self.err(f"{label(e)} überlappt ein anderes Element")
         for path in self.order.values():
             xs = [(shapes[i][0][0] + shapes[i][0][2] / 2, i) for i in path if i in shapes]
             for a, b in zip(xs, xs[1:]):
@@ -331,6 +387,10 @@ class Check:
             core = x + 1 < p[0] < x + w - 1 and y + 1 < p[1] < y + h - 1
             return inside and not core
 
+        for a, s, t in self.links:
+            pts = edges.get(a.get("id")) or []
+            if len(pts) > 1 and not all(i not in shapes or touches(p, shapes[i][0]) for p, i in ((pts[0], s), (pts[-1], t))):
+                self.err(f"{local(a)} {a.get('id')} beginnt oder endet nicht am Rand seiner Elemente")
         for f in self.flows:
             pts = edges.get(f.get("id")) or []
             if len(pts) < 2:
@@ -339,7 +399,7 @@ class Check:
                 s = shapes.get(f.get(k))
                 if s and not touches(p, s[0]):
                     self.err(f"{label(f)} {word} nicht am Rand von {label(self.node[f.get(k)])}")
-            for i, el in self.node.items():
+            for i, el in [*self.node.items(), *((i, e) for i, (e, _) in self.extra.items())]:
                 if i in (f.get("sourceRef"), f.get("targetRef")) or i not in shapes:
                     continue
                 x, y, w, h = shapes[i][0]
