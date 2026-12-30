@@ -24,4 +24,4 @@ Jeder Task trägt seine fachliche Beschreibung im BPMN-Standardelement `document
 
 ## Offener Punkt
 
-Ob ADONIS `documentation` beim Import genau diesem Feld zuordnet, ist nicht bestätigt. So lässt es sich klären: in ADONIS einen eindeutigen Testtext in das Feld schreiben, das Modell exportieren und im XML nachsehen, wo der Text steht. Danach denselben Text importieren und die Anzeige kontrollieren.
+Beim Import übernimmt ADONIS diesen Text. Er ist im Diagramm über das Info-Symbol an der Aufgabe zu sehen.

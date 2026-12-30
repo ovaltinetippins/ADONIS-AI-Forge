@@ -85,6 +85,6 @@ Nenne dem Nutzer kurz:
 
 - das Ergebnis der Prüfung und alle getroffenen Annahmen
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
-- dass er nach dem Import an einem Task kontrollieren sollte, ob die Beschreibung im Feld "Documentation - Element documentation" steht. Das ist noch nicht bestätigt.
+- dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

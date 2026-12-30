@@ -25,7 +25,7 @@ Ergänze in beiden Fällen kurz:
 
 - deine Annahmen
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**
-- den Rat, nach dem Import zu prüfen, ob die Beschreibungen der Aufgaben angekommen sind
+- dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
 
 Die Datei entsteht erst im Werkzeug. Sage deshalb nicht, sie sei schon erstellt oder geprüft.
 
