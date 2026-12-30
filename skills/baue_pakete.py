@@ -4,7 +4,7 @@
 Aufruf:  python3 skills/baue_pakete.py ZIELORDNER
 
 bpmn-adonis-ko-X-claude.zip       vollständiger Skill mit bpmn-js, z. B. für Claude Chat
-bpmn-adonis-ko-X-agensi.zip       Skill für Agensi, Unterschiede siehe agensi.py
+bpmn-adonis-co-Y-agensi.zip       Skill für Agensi mit eigenem Namen und eigener Version, siehe agensi.py
 bpmn-adonis-ko-X-typingmind.zip   Paket für TypingMind: Skill, beide Plugins, Anleitung
 
 TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
@@ -42,7 +42,7 @@ def skill(fuer_agensi=False):
         teile = datei.relative_to(SKILL).parts
         if datei.is_file() and "__pycache__" not in teile and not (fuer_agensi and "bpmn-js" in teile):
             dateien["/".join((SKILL.name, *teile))] = lies(datei)
-    return packe(agensi.anpassen(dateien) if fuer_agensi else dateien)
+    return packe(agensi.anpassen(dateien, version()) if fuer_agensi else dateien)
 
 
 def skill_typingmind(v):
@@ -72,7 +72,7 @@ def main():
     anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
         f"bpmn-adonis-ko-{v}-claude.zip": skill(),
-        f"bpmn-adonis-ko-{v}-agensi.zip": skill(fuer_agensi=True),
+        f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
         f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
             "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
