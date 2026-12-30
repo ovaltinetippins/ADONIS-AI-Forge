@@ -11,10 +11,14 @@ Offline view (SVG)   eigene Zeichnung, braucht kein Internet
 import re
 
 NAME = "bpmn-adonis-ko"
+# Bei Agensi heißt der Skill anders und hat eine eigene Versionsnummer. CO: Customer/Organisation
+NAME_AGENSI = "bpmn-adonis-co"
+TITEL = "BPMN Diagram for ADONIS (Customer/Organisation)"
+VERSION = "4.3"
+HINWEIS = "Independent skill, not a product of BOC Group, the maker of ADONIS."
 # Kurzbeschreibung für das Angebot, das Formular von Agensi liest sie aus SKILL.md (höchstens 300 Zeichen)
 SUMMARY = ("Turns the description of an administrative process into a BPMN 2.0 model for import into ADONIS, including "
-           "a diagram. KO stands for \"Kunde und Organisation\" (customer and organization): each model shows both sides "
-           "in its own pool.")
+           "a diagram. CO: customer and organisation each get their own pool. " + HINWEIS)
 
 LADEN = '''def bpmn_js_laden(ergebnis):
     """Lädt das npm-Paket bpmn-js in den Speicher, prüft seine Prüfsumme und liefert den Block für die Seite."""
@@ -93,7 +97,21 @@ SPEICHERN = (
 )
 
 
-def anpassen(dateien):
+def umbenennen(text, version):
+    """Name, Abkürzung CO statt KO und Versionsnummer. Die Funktion ko_modell_anzeigen behält ihren Namen."""
+    for alt, neu in (
+            ("BPMN ADONIS KO", TITEL), ("ADONIS_KO_", "ADONIS_CO_"), (NAME, NAME_AGENSI),
+            ("ko_werkzeug", "co_werkzeug"), ("vorlage_ko", "vorlage_co"),
+            ("KO-Modell", "CO-Modell"), ("KO-Werkzeug", "CO-Werkzeug"),
+            (f"Version {version}", f"Version {VERSION}"), (f'version: "{version}"', f'version: "{VERSION}"'),
+            (f'VERSION = "{version}"', f'VERSION = "{VERSION}"')):
+        text = text.replace(alt, neu)
+    if re.search(r"\bKO\b", text):
+        raise SystemExit("Agensi: Die Abkürzung KO steht noch im Paket.")
+    return text
+
+
+def anpassen(dateien, version):
     """Ersetzt in den Dateien {Pfad: Inhalt} alles, was bei Agensi anders ist."""
     texte = {}
 
@@ -135,6 +153,12 @@ def anpassen(dateien):
              "        return pruefe_bpmn.main([str(ziel)])\n"))
 
     ersetze("SKILL.md",
+            ("# BPMN ADONIS KO: Modelle mit Kunde und Organisation\n", f"# {TITEL}\n\n{HINWEIS}\n"),
+            (f"Dieser Skill heißt BPMN ADONIS KO, Version {version}.",
+             "CO steht für Customer/Organisation, im Modell heißen die Pools Kunde und Organisation. "
+             f"Dieser Skill heißt {TITEL}, Version {version}."),
+            ("Pools Kunde und Organisation (KO),", "Pools Kunde und Organisation (Customer/Organisation, CO),"),
+            ("für Modelle mit IT-Pool (KOI)", "für Modelle mit IT-Pool"),
             (f"name: {NAME}\n", f"name: {NAME}\nsummary: '{SUMMARY}'\n"),
             ("Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.",
              "Die bpmn.io view nutzt das npm-Paket bpmn-js, für das eine eigene Lizenz gilt."),
@@ -152,11 +176,15 @@ def anpassen(dateien):
              "dem Nutzer genau mit diesem Namen. Die Offline view (SVG) ist ein vollständiges Ergebnis, `bpmn-js` "
              "musst du dafür nicht selbst installieren."))
 
-    ersetze("assets/vorschau.html", *((stelle, teil + stelle) for stelle, teil in SPEICHERN))
+    fuss = f"Version {version}</p>"
+    fuss_neu = f'Version {version}<br><span lang="en">{HINWEIS}</span></p>'
+    ersetze("assets/ko_werkzeug.html", (fuss, fuss_neu))
+    ersetze("assets/vorschau.html", (fuss, fuss_neu), *((stelle, teil + stelle) for stelle, teil in SPEICHERN))
     vorlage = texte["assets/vorschau.html"]
     if "'''" in vorlage or not vorlage.endswith("\n"):
         raise SystemExit("vorschau.html lässt sich nicht in erstelle_modell.py einbetten.")
     ersetze(skript, ('VORLAGE = ""\n', f"VORLAGE = r'''{vorlage}'''\n"))
     for datei, text in texte.items():
         dateien[f"{NAME}/{datei}"] = text.encode("utf-8")
-    return dateien
+    return {umbenennen(pfad, version): umbenennen(inhalt.decode("utf-8"), version).encode("utf-8")
+            for pfad, inhalt in dateien.items()}

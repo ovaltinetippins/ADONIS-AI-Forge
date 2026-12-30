@@ -19,7 +19,9 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 | Collaboration | `Collaboration_[UUID]` |
 | Process | `process_[UUID]` |
 | LaneSet | `laneSet_[UUID]` |
-| Participant, Lane, Task, Ereignis, Sequenz- und Nachrichtenfluss | `_[UUID]` |
+| Verweis auf ein Dokument | `dataObjectReference_[UUID]`, das zugehörige `dataObject` hat `_` und dieselbe UUID |
+| Ein- und Ausgabe in `ioSpecification` | `dataInput_[UUID]`, `dataOutput_[UUID]` mit der UUID der Verbindung |
+| Participant, Lane, Aufgabe, Ereignis und alle Verbindungen | `_[UUID]` |
 
 ## Prozess und Lanes
 
@@ -31,10 +33,14 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 
 ## Elemente
 
-- **Aktivitäten:** nur `<task>` mit `isForCompensation="false"`, kein `userTask` oder `serviceTask`. Name aus Substantiv und Verb: "Antrag prüfen".
+- **Aktivitäten:** `task` (Einfach), `userTask` (Benutzer), `manualTask`, `serviceTask`, `businessRuleTask`, `scriptTask`, `sendTask` und `receiveTask`, alle mit `isForCompensation="false"`. Name aus Substantiv und Verb: "Antrag prüfen".
 - **Start:** je Pool ein `startEvent`. Beim Kunden ohne Ereignisdefinition, in der Organisation mit `messageEventDefinition`, weil eine Nachricht des Kunden sie auslöst.
 - **Ende:** je Pool ein `endEvent`, benannt im Perfekt.
 - **Warten auf Antwort:** Empfängt ein Pool mitten im Ablauf eine Nachricht, dann mit `intermediateCatchEvent` und `messageEventDefinition`, z. B. "Meldebestätigung erhalten".
+- **Nachricht senden:** Aufgabe (außer `receiveTask`) oder `intermediateThrowEvent` mit `messageEventDefinition`. `sendTask` und `receiveTask` haben immer einen Nachrichtenfluss.
+- **Frist:** `intermediateCatchEvent` mit `timerEventDefinition`. Sie liegt im Ablauf, nicht am Rand einer Aufgabe.
+- **Dokument:** `dataObjectReference` mit eigenem `dataObject`, beide mit Namen. Die Aufgabe erhält `ioSpecification` und eine `dataInputAssociation` (Dokument zur Aufgabe) oder `dataOutputAssociation` (Aufgabe zum Dokument). Der Aufbau folgt einem ADONIS-Export.
+- **Dokumentfluss:** Ein Dokument steht je Pool möglichst nur einmal, mit `dataOutputAssociation` von der erzeugenden und `dataInputAssociation` zur verarbeitenden Aufgabe. Liegen sie weit auseinander, zeigt ein zweites `dataObjectReference` auf dasselbe `dataObject`. Der Status steht im Namen des Verweises, z. B. "Antrag [geprüft]".
 - **Lane-Wechsel (Pflicht):** Geht der Ablauf im selben Pool in eine andere Lane über, steht dort zuerst ein `intermediateThrowEvent` ohne Ereignisdefinition. Es beschreibt den übergebenen Zustand mit Objekt und Partizip Perfekt: "Antrag geprüft". Es entfällt, wenn das erste Element der neuen Lane bereits ein Ereignis ist.
 - **Sequenzflüsse:** nur innerhalb eines Pools. Jedes Element hat höchstens einen eingehenden und einen ausgehenden Fluss, und beide stehen auch als `incoming` und `outgoing` im Element.
 - **Keine Gateways** und keine parallelen Zweige.
@@ -43,7 +49,7 @@ Jede ID enthält eine neue UUID, Umlaute kommen darin nicht vor.
 
 - `messageFlow` in der Collaboration, immer zwischen den beiden Pools. Mindestens einer in jede Richtung, z. B. Antrag und Bescheid.
 - `name` nennt den übermittelten Inhalt: "Meldebestätigung und Ausweisdokument".
-- Quelle ist der sendende Task, Ziel das empfangende Nachrichtenereignis.
+- Quelle ist die sendende Aufgabe oder das sendende Ereignis, Ziel das empfangende Nachrichtenereignis oder ein `receiveTask`.
 - Jeder Nachrichtenfluss erhält das `extensionElements` mit `adonis:connector` aus der Vorlage. Die Schreibweise `DISPLAY_DENOMNIATION` ist so in ADONIS-Exporten enthalten und darf nicht korrigiert werden.
 - Weitere ADONIS-Erweiterungen sind nicht nötig, ADONIS ergänzt sie beim Import.
 
@@ -55,12 +61,13 @@ Alle Angaben in Pixeln.
 |---|---|
 | Task | 151 × 76 |
 | Ereignis | 36 × 36 |
+| Dokument | 48 × 56, Name 100 breit |
 | Beschriftung eines Ereignisses | 100 × 40, unter dem Ereignis; darüber, wenn von unten eine Verbindung ankommt |
 
 **Pools und Lanes**
 
 - Kunde: x=10, y=0, Höhe 380. Organisation: x=10, y=390, also 10 Abstand. Mehrere Lanes beim Kunden verschieben die Organisation entsprechend.
-- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190. Poolhöhe = Summe der Lanehöhen.
+- Lanes: x=40, Breite = Poolbreite − 30, lückenlos untereinander. Bei einer Lane Höhe 380, bei mehreren je 190, mit Dokumenten 260. Die unterste Lane des Kunden ist mit Dokumenten 380 hoch. Poolhöhe = Summe der Lanehöhen.
 - Beide Pools gleich breit: mindestens 1830, sonst rechter Rand des letzten Elements + 90.
 - Pools und Lanes mit `isHorizontal="true"`.
 
@@ -70,6 +77,10 @@ Alle Angaben in Pixeln.
 |---|---|---|---|
 | 380 | +152 | +172 | +190 |
 | 190 | +57 | +77 | +95 |
+| 260 | +57 | +77 | +95 |
+| 380, unterste Lane des Kunden mit Dokumenten | +57 | +77 | +95 |
+
+Dokumente stehen in beiden Pools unter der Aufgabe, 24 Abstand, nie auf der Linie einer Nachricht. ADONIS setzt den Namen immer unter das Symbol, über der Aufgabe wäre die Verbindung deshalb verdeckt.
 
 **Waagerechte Lage**
 
@@ -93,7 +104,7 @@ Das Prüfskript deckt die meisten dieser Punkte ab.
 - [ ] Start und Ende leiten sich vom Kunden ab, alle Schritte sind lückenlos enthalten
 - [ ] Zwei Pools, Kunde oben, je mit Start- und Endereignis
 - [ ] Namespaces unverändert, alle IDs neu und im UUID-Format, keine Platzhalter übrig
-- [ ] Nur `task`, keine Gateways, ein durchgehender Pfad je Pool
+- [ ] Keine Gateways, ein durchgehender Pfad je Pool
 - [ ] Jeder Lane-Wechsel mit Zwischenereignis in der übernehmenden Lane
 - [ ] Nachrichtenflüsse in beide Richtungen, benannt, mit `adonis:connector`
 - [ ] Jeder Task mit passender Dokumentation
