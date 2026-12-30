@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<meta charset="utf-8">
+<title>KO-Modell</title>
+<style>
+body{margin:0;padding:12px;font:14px system-ui,Arial,sans-serif;color:#1c2430;background:#fff}
+button{font:inherit;padding:6px 12px;margin:0 6px 10px 0}
+#bild{overflow:auto}
+#liste,#xml{width:100%;height:240px;box-sizing:border-box}
+.t{display:flex;align-items:center;justify-content:center;text-align:center;height:100%;font-size:12px;line-height:1.2;hyphens:auto;overflow-wrap:anywhere}
+</style>
+<h3 id="titel"></h3>
+<button id="speichern">BPMN-Datei speichern</button><button id="kopieren">BPMN-Text anzeigen</button><button id="zoom">Größer / kleiner</button>
+<div id="bild"></div>
+<textarea id="xml" readonly hidden></textarea>
+<p>Schrittliste, zum Ändern oder Einfügen:</p>
+<textarea id="liste"></textarea>
+<button id="zeichnen">Diagramm zeichnen</button>
+<script type="text/plain" id="schritte">
+%%SCHRITTE%%
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const uuid = () => "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+  (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+const BOC = "http://www.boc-group.com", OMG = "http://www.omg.org/spec/";
+
+function lesen(text) {
+  const pools = [], knoten = [], nachrichten = [];
+  let titel = "", rechts = 54, zeile = 0;
+  const fehler = m => { throw new Error("Schrittliste, Zeile " + zeile + ": " + m); };
+  const neu = (typ, lane, name, doku, unter) => {
+    const pool = pools.find(p => p.lanes.some(l => l.name === lane));
+    if (!pool) fehler('Lane "' + lane + '" ist nicht angelegt');
+    if (!name) fehler("Name fehlt");
+    if (typ === "task" && !doku) fehler("Beschreibung fehlt");
+    const l = pool.lanes.find(l => l.name === lane), vor = pool.letzter;
+    if (vor && vor.typ === "endEvent") fehler("Im Pool " + pool.name + " steht schon ein ENDE");
+    if (!vor && typ !== "startEvent") fehler("Der Pool " + pool.name + " hat noch keinen Start");
+    if (vor && vor.lane !== l && typ === "task") fehler("Vor dem Lane-Wechsel fehlt eine Zeile WECHSEL");
+    const b = typ === "task" ? 151 : 36, h = typ === "task" ? 76 : 36;
+    const x = unter ? unter.mx - 18 : rechts + 66;
+    const k = { typ, name, doku, pool, lane: l, vor, unter, b, h, x, mx: x + (b === 151 ? 76 : 18), id: uuid(), fluss: uuid() };
+    rechts = Math.max(rechts, x + b);
+    if (vor) vor.nach = k;
+    pool.letzter = k;
+    knoten.push(k);
+    return k;
+  };
+  for (const roh of text.split("\n")) {
+    zeile++;
+    if (!roh.trim()) continue;
+    const [art, a, b, ...rest] = roh.split("|").map(s => s.trim()), c = rest.join(" | ");
+    const davor = knoten[knoten.length - 1];
+    if (art === "PROZESS") titel = a;
+    else if (art === "KUNDE" || art === "ORGANISATION")
+      pools.push({ name: art === "KUNDE" ? "Kunde" : "Organisation", id: uuid(), lanes: [a, b, ...rest].filter(Boolean).map(name => ({ name, id: uuid() })) });
+    else if (art === "START") neu("startEvent", a, b);
+    else if (art === "AUFGABE") neu("task", a, b, c);
+    else if (art === "ENDE") neu("endEvent", a, b);
+    else if (art === "WECHSEL") {
+      const pool = pools.find(p => p.lanes.some(l => l.name === a));
+      if (!pool || pool.letzter !== davor || davor.lane.name === a) fehler("WECHSEL muss direkt auf ein Element einer anderen Lane im selben Pool folgen");
+      neu("intermediateThrowEvent", a, b, "", davor);
+    } else if (art === "NACHRICHT") {
+      if (!davor || davor.typ !== "task") fehler("NACHRICHT muss direkt auf die sendende AUFGABE folgen");
+      if (!c) fehler("NACHRICHT braucht Lane, Ereignis und Inhalt");
+      const ziel = pools.find(p => p.lanes.some(l => l.name === a));
+      if (ziel === davor.pool) fehler("NACHRICHT muss in den anderen Pool gehen");
+      const k = neu(ziel && !ziel.letzter ? "startEvent" : "intermediateCatchEvent", a, b, "", davor);
+      k.nachricht = true;
+      nachrichten.push({ von: davor, zu: k, name: c, id: uuid() });
+    } else fehler('"' + art + '" ist unbekannt');
+  }
+  zeile = "Ende";
+  if (!titel) fehler("PROZESS fehlt");
+  if (pools.length !== 2 || pools[0].name !== "Kunde" || pools[1].name !== "Organisation") fehler("Erst KUNDE, dann ORGANISATION anlegen");
+  if (!knoten.length || knoten[0].pool !== pools[0]) fehler("Der Prozess muss beim Kunden beginnen");
+  for (const p of pools) if (!p.letzter || p.letzter.typ !== "endEvent") fehler("Im Pool " + p.name + " fehlt ENDE");
+  if (!nachrichten.some(n => n.zu.pool === pools[0])) fehler("Es fehlt eine NACHRICHT an den Kunden");
+  const breite = Math.max(1830, rechts + 90);
+  let y = 0;
+  for (const p of pools) {
+    p.y = y;
+    for (const l of p.lanes) { l.y = y; l.h = p.lanes.length > 1 ? 190 : 380; y += l.h; }
+    p.h = y - p.y;
+    y += 10;
+  }
+  for (const k of knoten) { k.my = k.lane.y + k.lane.h / 2; k.y = k.my - k.h / 2; }
+  const senkrecht = (v, z) => v.my < z.my ? [[v.mx, v.y + v.h], [v.mx, z.y]] : [[v.mx, v.y], [v.mx, z.y + z.h]];
+  const linien = knoten.filter(k => k.vor).map(k => ({ id: k.fluss, von: k.vor, zu: k,
+    p: k.vor.lane === k.lane ? [[k.vor.x + k.vor.b, k.my], [k.x, k.my]]
+      : k.unter === k.vor ? senkrecht(k.vor, k) : [[k.vor.x + k.vor.b, k.vor.my], [k.x - 24, k.vor.my], [k.x - 24, k.my], [k.x, k.my]] }));
+  for (const n of nachrichten) n.p = senkrecht(n.von, n.zu);
+  return { titel, pools, knoten, nachrichten, linien, breite, hoehe: y };
+}
+
+function bpmn(m) {
+  const kollab = uuid(), shape = (id, x, y, b, h, mehr = "", innen = "") =>
+    `<bpmndi:BPMNShape bpmnElement="_${id}"${mehr}><omgdc:Bounds x="${x}" y="${y}" width="${b}" height="${h}"/>${innen}</bpmndi:BPMNShape>\n`;
+  const attribut = (name, typ, wert, mehr) => `<adonis:attribute name="${name}" type="${typ}" notebook="1" sourcelang="" novalue="0"${mehr}><adonis:value>${wert}</adonis:value><adonis:metavalue/></adonis:attribute>`;
+  let s = `<?xml version="1.0" encoding="utf-8"?>
+<definitions xmlns="${OMG}BPMN/20100524/MODEL" xmlns:adonis="${BOC}" xmlns:bpmn="${OMG}BPMN/20100524/MODEL" xmlns:bpmndi="${OMG}BPMN/20100524/DI" xmlns:omgdc="${OMG}DD/20100524/DC" xmlns:omgdi="${OMG}DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="definition__${uuid()}" typeLanguage="http://www.w3.org/2001/XMLSchema" xsi:schemaLocation="${OMG}BPMN/20100524/MODEL ${OMG}BPMN/2.0/20100501/BPMN20.xsd" targetNamespace="${BOC}">
+<collaboration id="Collaboration_${kollab}" name="${esc(m.titel)}" isClosed="false">\n`;
+  for (const p of m.pools) s += `<participant processRef="process_${p.id}" name="${p.name}" id="_${p.id}"/>\n`;
+  for (const n of m.nachrichten) s += `<messageFlow id="_${n.id}" name="${esc(n.name)}" sourceRef="_${n.von.id}" targetRef="_${n.zu.id}"><extensionElements><adonis:connector>${attribut("DISPLAY_DENOMNIATION", "BOOL", "true", "")}${attribut("REPRESENTATION_HAS_PROCESS", "ENUM", "automatisch", ' lang-independent="v0"')}</adonis:connector></extensionElements></messageFlow>\n`;
+  s += "</collaboration>\n";
+  for (const p of m.pools) {
+    s += `<process name="${p.name}" id="process_${p.id}" isExecutable="false" isClosed="false" processType="None">\n<laneSet id="laneSet_${p.id}">\n`;
+    for (const l of p.lanes) s += `<lane name="${esc(l.name)}" id="_${l.id}">${m.knoten.filter(k => k.lane === l).map(k => `<flowNodeRef>_${k.id}</flowNodeRef>`).join("")}</lane>\n`;
+    s += "</laneSet>\n";
+    for (const k of m.knoten.filter(k => k.pool === p)) s += `<${k.typ} name="${esc(k.name)}" id="_${k.id}"${k.doku ? ' isForCompensation="false"' : ""}>`
+      + (k.doku ? `<documentation textFormat="text/plain">${esc(k.doku)}</documentation>` : "")
+      + (k.vor ? `<incoming>_${k.fluss}</incoming>` : "") + (k.nach ? `<outgoing>_${k.nach.fluss}</outgoing>` : "")
+      + (k.nachricht ? `<messageEventDefinition id="messageEventDefinition_${k.id}"/>` : "") + `</${k.typ}>\n`;
+    for (const f of m.linien) if (f.zu.pool === p) s += `<sequenceFlow sourceRef="_${f.von.id}" targetRef="_${f.zu.id}" id="_${f.id}"/>\n`;
+    s += "</process>\n";
+  }
+  s += `<bpmndi:BPMNDiagram id="BPMNDiagram_${uuid()}"><bpmndi:BPMNPlane bpmnElement="Collaboration_${kollab}">\n`;
+  for (const p of m.pools) {
+    s += shape(p.id, 10, p.y, m.breite, p.h, ' isHorizontal="true"');
+    for (const l of p.lanes) s += shape(l.id, 40, l.y, m.breite - 30, l.h, ' isHorizontal="true"');
+  }
+  for (const k of m.knoten) s += shape(k.id, k.x, k.y, k.b, k.h, "", k.doku ? "" : `<bpmndi:BPMNLabel><omgdc:Bounds x="${k.mx - 50}" y="${labelY(k)}" width="100" height="40"/></bpmndi:BPMNLabel>`);
+  for (const f of [...m.linien, ...m.nachrichten]) s += `<bpmndi:BPMNEdge bpmnElement="_${f.id}">${f.p.map(([x, y]) => `<omgdi:waypoint x="${x}" y="${y}"/>`).join("")}</bpmndi:BPMNEdge>\n`;
+  return s + "</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>\n</definitions>\n";
+}
+// Beschriftung über das Ereignis, wenn von unten eine Linie ankommt
+const labelY = k => k.unter && k.unter.my > k.my ? k.y - 45 : k.y + 41;
+
+function svg(m) {
+  const text = (x, y, b, h, t) => `<foreignObject x="${x}" y="${y}" width="${b}" height="${h}"><div class="t">${esc(t)}</div></foreignObject>`;
+  const hoch = (x, y, t) => `<text transform="translate(${x} ${y}) rotate(-90)" text-anchor="middle" font-size="13">${esc(t)}</text>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -5 ${m.breite + 20} ${m.hoehe + 5}" stroke="#1c2430" fill="#fff"><defs><marker id="pfeil" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1c2430"/></marker></defs>`;
+  for (const p of m.pools) {
+    s += `<rect x="10" y="${p.y}" width="${m.breite}" height="${p.h}" fill="${p.name === "Kunde" ? "#e8f1fc" : "#e9f6ec"}"/><g stroke="none" fill="#1c2430">${hoch(30, p.y + p.h / 2, p.name)}</g>`;
+    for (const l of p.lanes) s += `<rect x="40" y="${l.y}" width="${m.breite - 30}" height="${l.h}" fill="none"/><g stroke="none" fill="#1c2430">${hoch(60, l.y + l.h / 2, l.name)}</g>`;
+  }
+  for (const f of [...m.linien, ...m.nachrichten]) s += `<polyline points="${f.p.join(" ")}" fill="none" stroke-width="1.5" marker-end="url(#pfeil)"${f.name ? ' stroke-dasharray="7 5"' : ""}/>`
+    + (f.name ? text(f.p[0][0] + 6, (f.p[0][1] + f.p[1][1]) / 2 - 30, 130, 60, f.name) : "");
+  for (const k of m.knoten) {
+    if (k.doku) s += `<g><title>${esc(k.doku)}</title><rect x="${k.x}" y="${k.y}" width="151" height="76" rx="8"/>${text(k.x + 4, k.y, 143, 76, k.name)}</g>`;
+    else s += `<circle cx="${k.mx}" cy="${k.my}" r="18" stroke-width="${k.typ === "endEvent" ? 4 : 1.5}"/>`
+      + (k.typ.startsWith("inter") ? `<circle cx="${k.mx}" cy="${k.my}" r="14"/>` : "")
+      + (k.nachricht ? `<path d="M${k.mx - 8} ${k.my - 5}h16v11h-16zl8 6l8-6"/>` : "") + text(k.mx - 57, labelY(k), 114, 40, k.name);
+  }
+  return s + "</svg>";
+}
+
+let m = null;
+function zeichnen() {
+  m = null;
+  $("bild").innerHTML = $("xml").value = "";
+  try {
+    m = lesen($("liste").value);
+    $("titel").textContent = m.titel;
+    $("bild").innerHTML = svg(m);
+    $("xml").value = bpmn(m);
+  } catch (e) {
+    m = null;
+    $("titel").textContent = e.message;
+  }
+}
+$("speichern").onclick = () => {
+  if (!m) return;
+  const a = document.createElement("a"), u = { ä: "ae", ö: "oe", ü: "ue", Ä: "Ae", Ö: "Oe", Ü: "Ue", ß: "ss" };
+  a.href = URL.createObjectURL(new Blob([$("xml").value], { type: "application/xml" }));
+  a.download = "ADONIS_KO_" + m.titel.replace(/[äöüÄÖÜß]/g, z => u[z]).replace(/[^A-Za-z0-9]+/g, "_") + ".bpmn";
+  a.click();
+};
+$("kopieren").onclick = () => { $("xml").hidden = !$("xml").hidden; $("xml").select(); };
+$("zoom").onclick = () => { if (m) { const b = $("bild").firstChild.style; b.width = b.width ? "" : m.breite + "px"; } };
+$("zeichnen").onclick = zeichnen;
+const vorgabe = $("schritte").textContent.trim();
+if (vorgabe.startsWith("%%")) $("titel").textContent = "Schrittliste unten einfügen, dann auf „Diagramm zeichnen“ klicken";
+else { $("liste").value = vorgabe; zeichnen(); }
+</script>
+</html>

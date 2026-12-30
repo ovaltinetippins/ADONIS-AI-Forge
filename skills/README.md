@@ -41,4 +41,4 @@ Der Agent wählt den Skill selbst, wenn die Aufgabe passt, zum Beispiel:
 
 > Modelliere den Prozess „Hund zur Hundesteuer anmelden" als KO-Modell für ADONIS.
 
-Das Modell entsteht unter `Create_BPMN/ADONIS_KO_[Prozessname].bpmn`, daneben eine gleichnamige `.html`-Seite mit dem Diagramm. In Werkzeugen ohne Dateizugriff wie TypingMind liefert der Skill nur diese Seite; die BPMN-Datei lässt sich dort daraus speichern. Das mitgelieferte Prüfskript braucht Python ab 3.8, aber keine Zusatzpakete.
+Das Modell entsteht unter `Create_BPMN/ADONIS_KO_[Prozessname].bpmn`, daneben eine gleichnamige `.html`-Seite mit dem Diagramm. In Chats ohne Dateizugriff wie TypingMind schreibt der Skill eine kurze Schrittliste und eine HTML-Seite, die daraus Diagramm und BPMN-Datei erzeugt. Erscheint die Seite dort nicht, [chat_seite.html](adonis-bpmn-ko/assets/chat_seite.html) im Browser öffnen und die Schrittliste einfügen. Das mitgelieferte Prüfskript braucht Python ab 3.8, aber keine Zusatzpakete.

@@ -2,7 +2,7 @@
 name: adonis-bpmn-ko
 description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO). Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
 license: MIT, siehe LICENSE
-compatibility: Funktioniert am besten mit Schreibzugriff auf Dateien. Das Prüfskript braucht Python ab 3.8, ohne Zusatzpakete. Ohne beides liefert der Skill eine HTML-Seite mit Diagramm und BPMN-Datei.
+compatibility: Funktioniert am besten mit Schreibzugriff auf Dateien. Das Prüfskript braucht Python ab 3.8, ohne Zusatzpakete. Ohne beides, z. B. in TypingMind, liefert der Skill eine HTML-Seite mit Diagramm und BPMN-Datei.
 ---
 
 # ADONIS-BPMN-Modelle mit Kunde und Organisation (KO)
@@ -35,9 +35,16 @@ Schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
    - bei Nachrichten: Richtung und Inhalt, z. B. "Organisation → Kunde: Meldebestätigung"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Meldeschein geprüft"
 
-Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den zwei Pools Kunde und Organisation dargestellt wird, und frage, ob du das Modell erstellen sollst. Hat er die Modelldatei bereits ausdrücklich verlangt, fahre ohne Rückfrage mit Schritt 2 fort.
+Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den zwei Pools Kunde und Organisation dargestellt wird, und frage, ob du das Modell erstellen sollst. Hat er die Modelldatei bereits ausdrücklich verlangt, fahre ohne Rückfrage fort.
 
-## Schritt 2: BPMN-Modell erstellen
+## Den passenden Weg wählen
+
+- **Chat-Weg:** Du arbeitest in einem Chat und kannst keine Dateien im Arbeitsordner des Nutzers speichern, z. B. in TypingMind. Lies [references/chat.md](references/chat.md) und folge nur dieser Anleitung. Die Schritte 2 bis 5 unten gelten dann nicht.
+- **Datei-Weg:** Du kannst Dateien im Arbeitsordner des Nutzers schreiben und Befehle ausführen, z. B. in Claude Code, Codex oder Cursor. Fahre mit Schritt 2 fort.
+
+Im Zweifel gilt der Chat-Weg. Auf beiden Wegen ist das Ergebnis eine BPMN-2.0-Datei. Mermaid, PlantUML, ASCII-Skizzen oder erzeugte Bilder sind kein Ersatz.
+
+## Schritt 2: BPMN-Modell erstellen (Datei-Weg)
 
 Lies vorher vollständig:
 
@@ -58,7 +65,7 @@ Führe das Prüfskript aus, unter Windows gegebenenfalls mit `py` statt `python3
 python3 <Skill-Ordner>/scripts/pruefe_bpmn.py <Modell.bpmn>
 ```
 
-Das Skript braucht keine weiteren Dateien dieses Skills. Liegt der Skill nur als Text vor, speichere es unverändert in einer temporären Datei und führe es von dort aus.
+Das Skript braucht keine weiteren Dateien dieses Skills. Liegt es nur als Text vor, speichere es unverändert in einer temporären Datei und führe es von dort aus.
 
 - **FEHLER** beheben und erneut prüfen, bis keiner mehr gemeldet wird.
 - **WARNUNG** einzeln bewerten: beheben oder dem Nutzer begründen.
@@ -70,8 +77,7 @@ Das Skript prüft die Form. Kontrolliere selbst, ob Beschreibung und Modell inha
 
 Zeige das fertige Modell immer als Diagramm. Grundlage ist [assets/vorschau.html](assets/vorschau.html), eine eigenständige Seite, die ohne Internet auskommt. Ersetze darin die Zeile `%%BPMN%%` durch den vollständigen, geprüften Inhalt der `.bpmn`-Datei und ändere sonst nichts an der Seite.
 
-- **Mit Dateizugriff:** Setze den Inhalt mit einem Werkzeug ein, z. B. einem kurzen Python-Befehl, statt ihn abzutippen. Speichere die Seite neben dem Modell unter gleichem Namen mit der Endung `.html` und nenne dem Nutzer den Pfad. Er öffnet sie im Browser.
-- **Ohne Dateizugriff, z. B. in TypingMind:** Gib die vollständige Seite als ein HTML-Dokument in der Canvas- oder Artefaktansicht aus, sonst als HTML-Codeblock. Gib das BPMN-XML nicht zusätzlich aus, denn die Seite enthält es: Der Nutzer erhält die Datei über "BPMN-Datei speichern" oder "BPMN-Text anzeigen". Erst wenn beides bei ihm nicht geht, gib das XML als eigenen Codeblock aus.
+Setze den Inhalt mit einem Werkzeug ein, z. B. einem kurzen Python-Befehl, statt ihn abzutippen. Speichere die Seite neben dem Modell unter gleichem Namen mit der Endung `.html` und nenne dem Nutzer den Pfad. Er öffnet sie im Browser.
 
 Ändert sich das Modell, erneuere auch die Vorschau. Sie ist eine vereinfachte Darstellung, in ADONIS können Farben und Schrift abweichen.
 
