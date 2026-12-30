@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "4.2"
+  version: "4.3"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.2. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.3. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -100,6 +100,6 @@ Nenne dem Nutzer kurz:
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.2“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.3“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

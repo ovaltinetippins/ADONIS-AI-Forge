@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "4.2"
+VERSION = "4.3"
 ANHANG = ("EINGABE", "AUSGABE")
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
 TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
@@ -127,7 +127,7 @@ def lesen(text):
         frei, links = x + 84, plan and not plan.von_unten
         for d in sorted(plan.dokumente, key=lambda d: ("", "oben", "unten").index(d.kanal)) if plan else ():
             if links and d.kanal != "unten":
-                d.mx, links = x + 24, False
+                d.mx, links = x + 12, False
             else:
                 d.mx, frei = frei + 45, frei + 100
             rechts = max(rechts, frei - 10)
