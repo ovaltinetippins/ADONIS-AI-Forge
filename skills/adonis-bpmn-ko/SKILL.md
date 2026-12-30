@@ -2,7 +2,7 @@
 name: adonis-bpmn-ko
 description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO). Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
 license: MIT, siehe LICENSE
-compatibility: Benötigt Schreibzugriff auf Dateien. Das Prüfskript braucht Python ab 3.8, ohne Zusatzpakete.
+compatibility: Funktioniert am besten mit Schreibzugriff auf Dateien. Das Prüfskript braucht Python ab 3.8, ohne Zusatzpakete. Ohne beides liefert der Skill eine HTML-Seite mit Diagramm und BPMN-Datei.
 ---
 
 # ADONIS-BPMN-Modelle mit Kunde und Organisation (KO)
@@ -66,11 +66,20 @@ Das Skript braucht keine weiteren Dateien dieses Skills. Liegt der Skill nur als
 
 Das Skript prüft die Form. Kontrolliere selbst, ob Beschreibung und Modell inhaltlich übereinstimmen, ob alle Schritte enthalten sind und ob Namen und Dokumentationstexte stimmen.
 
-## Schritt 4: Übergeben
+## Schritt 4: Diagramm anzeigen
+
+Zeige das fertige Modell immer als Diagramm. Grundlage ist [assets/vorschau.html](assets/vorschau.html), eine eigenständige Seite, die ohne Internet auskommt. Ersetze darin die Zeile `%%BPMN%%` durch den vollständigen, geprüften Inhalt der `.bpmn`-Datei und ändere sonst nichts an der Seite.
+
+- **Mit Dateizugriff:** Setze den Inhalt mit einem Werkzeug ein, z. B. einem kurzen Python-Befehl, statt ihn abzutippen. Speichere die Seite neben dem Modell unter gleichem Namen mit der Endung `.html` und nenne dem Nutzer den Pfad. Er öffnet sie im Browser.
+- **Ohne Dateizugriff, z. B. in TypingMind:** Gib die vollständige Seite als ein HTML-Dokument in der Canvas- oder Artefaktansicht aus, sonst als HTML-Codeblock. Gib das BPMN-XML nicht zusätzlich aus, denn die Seite enthält es: Der Nutzer erhält die Datei über "BPMN-Datei speichern" oder "BPMN-Text anzeigen". Erst wenn beides bei ihm nicht geht, gib das XML als eigenen Codeblock aus.
+
+Ändert sich das Modell, erneuere auch die Vorschau. Sie ist eine vereinfachte Darstellung, in ADONIS können Farben und Schrift abweichen.
+
+## Schritt 5: Übergeben
 
 Nenne dem Nutzer:
 
-- den Pfad der Datei und das Ergebnis der Prüfung
+- wo er Modell und Vorschau findet, und das Ergebnis der Prüfung
 - alle getroffenen Annahmen
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen. ADONIS ergänzt eigene Metadaten dabei selbst.
 - dass noch nicht bestätigt ist, ob ADONIS die Tasktexte im Feld "Documentation - Element documentation" anzeigt. Er sollte das nach dem Import an einem Task kontrollieren.

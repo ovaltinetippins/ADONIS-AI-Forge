@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPMN-Vorschau</title>
+<style>
+:root { color-scheme: light; }
+body { margin: 0; font: 14px/1.35 system-ui, "Segoe UI", Arial, sans-serif; color: #1c2430; background: #fff; }
+header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #d5dae1; }
+h1 { font-size: 16px; margin: 0 auto 0 0; }
+button { font: inherit; padding: 5px 11px; border: 1px solid #9aa5b4; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+button:hover { background: #eef2f7; }
+#bild { overflow: auto; padding: 14px; }
+#text { display: block; box-sizing: border-box; width: calc(100% - 28px); height: 260px; margin: 0 14px 14px; font: 12px/1.4 Consolas, monospace; }
+[hidden] { display: none !important; }
+.fehler { color: #a11212; }
+.t { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; height: 100%; font-size: 12px; line-height: 1.2; hyphens: auto; overflow-wrap: anywhere; }
+.oben { align-items: flex-start; }
+.unten { align-items: flex-end; }
+.links { justify-content: flex-start; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titel">BPMN-Vorschau</h1>
+  <button id="kleiner" aria-label="Verkleinern">−</button>
+  <button id="groesser" aria-label="Vergrößern">+</button>
+  <button id="breite">Einpassen</button>
+  <button id="laden">BPMN-Datei speichern</button>
+  <button id="zeigen">BPMN-Text anzeigen</button>
+</header>
+<div id="bild"></div>
+<textarea id="text" readonly hidden aria-label="BPMN-Text"></textarea>
+
+<script type="application/xml" id="modell">
+%%BPMN%%
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var SVG = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+  var xml = $("modell").textContent.trim();
+  var bild = $("bild");
+
+  function el(name, attrs, parent) {
+    var e = document.createElementNS(SVG, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function alle(node, name) { return Array.prototype.slice.call(node.getElementsByTagNameNS("*", name)); }
+  function text(parent, box, inhalt, klasse) {
+    var f = el("foreignObject", { x: box.x, y: box.y, width: box.w, height: box.h }, parent);
+    var d = document.createElement("div");
+    d.className = "t " + (klasse || "");
+    d.textContent = inhalt;
+    f.appendChild(d);
+  }
+  function senkrecht(parent, box, inhalt) {
+    var x = box.x + 15, y = box.y + box.h / 2;
+    var t = el("text", { x: x, y: y, transform: "rotate(-90 " + x + " " + y + ")", "text-anchor": "middle",
+      "dominant-baseline": "central", "font-size": 13, fill: "#1c2430" }, parent);
+    t.textContent = inhalt;
+  }
+  function zahl(node, k) { return parseFloat(node.getAttribute(k)); }
+  function masse(shape) {
+    var b = Array.prototype.filter.call(shape.children, function (c) { return c.localName === "Bounds"; })[0];
+    return { x: zahl(b, "x"), y: zahl(b, "y"), w: zahl(b, "width"), h: zahl(b, "height") };
+  }
+
+  function zeichne() {
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (alle(doc, "parsererror").length) throw new Error("Der BPMN-Text ist kein gültiges XML.");
+    var nachId = {};
+    alle(doc, "*").forEach(function (e) { if (e.getAttribute("id")) nachId[e.getAttribute("id")] = e; });
+    var formen = alle(doc, "BPMNShape").filter(function (s) { return nachId[s.getAttribute("bpmnElement")]; });
+    if (!formen.length) throw new Error("Das Modell enthält keine Diagrammdaten.");
+
+    var r = 0, u = 0;
+    formen.forEach(function (s) { var m = masse(s); r = Math.max(r, m.x + m.w); u = Math.max(u, m.y + m.h); });
+    var svg = el("svg", { viewBox: "0 -10 " + (r + 10) + " " + (u + 20), role: "img" });
+    svg.style.display = "block";
+    var defs = el("defs", {}, svg);
+    var m1 = el("marker", { id: "voll", viewBox: "0 0 10 10", refX: 10, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto", markerUnits: "userSpaceOnUse" }, defs);
+    el("path", { d: "M0 0L10 5L0 10z", fill: "#1c2430" }, m1);
+    var m2 = el("marker", { id: "offen", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 11, markerHeight: 11, orient: "auto", markerUnits: "userSpaceOnUse" }, defs);
+    el("path", { d: "M1 1L9 5L1 9z", fill: "#fff", stroke: "#1c2430" }, m2);
+    var m3 = el("marker", { id: "kreis", viewBox: "0 0 10 10", refX: 1, refY: 5, markerWidth: 9, markerHeight: 9, orient: "auto", markerUnits: "userSpaceOnUse" }, defs);
+    el("circle", { cx: 5, cy: 5, r: 4, fill: "#fff", stroke: "#1c2430" }, m3);
+
+    var flaechen = el("g", {}, svg), linien = el("g", {}, svg), knoten = el("g", {}, svg), schrift = el("g", {}, svg);
+
+    formen.forEach(function (s) {
+      var e = nachId[s.getAttribute("bpmnElement")], art = e.localName, name = e.getAttribute("name") || "", b = masse(s);
+      if (art === "participant" || art === "lane") {
+        var farbe = art === "lane" ? "none" : name === "Kunde" ? "#e8f1fc" : name === "Organisation" ? "#e9f6ec" : "#fdf1e3";
+        el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, fill: farbe, stroke: "#5b6676" }, flaechen);
+        senkrecht(schrift, b, name);
+        return;
+      }
+      var g = el("g", {}, knoten);
+      var doku = Array.prototype.filter.call(e.children, function (c) { return c.localName === "documentation"; })[0];
+      el("title", {}, g).textContent = name + (doku ? "\n\n" + doku.textContent.trim() : "");
+      if (/Event$/.test(art)) {
+        var cx = b.x + b.w / 2, cy = b.y + b.h / 2, radius = b.w / 2;
+        el("circle", { cx: cx, cy: cy, r: radius, fill: "#fff", stroke: "#1c2430", "stroke-width": art === "endEvent" ? 3.5 : 1.5 }, g);
+        if (/^intermediate/.test(art)) el("circle", { cx: cx, cy: cy, r: radius - 3.5, fill: "none", stroke: "#1c2430", "stroke-width": 1.5 }, g);
+        if (alle(e, "messageEventDefinition").length)
+          el("path", { d: "M" + (cx - 8) + " " + (cy - 5.5) + "h16v11h-16zl8 6l8-6", fill: "#fff", stroke: "#1c2430" }, g);
+        var l = alle(s, "BPMNLabel")[0], lb = l && alle(l, "Bounds").length ? masse(l) : null;
+        var oben = lb && lb.y < b.y;
+        text(schrift, { x: cx - 57, y: oben ? b.y - 50 : b.y + b.h + 5, w: 114, h: 45 }, name, oben ? "unten" : "oben");
+      } else {
+        el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8, fill: "#fff", stroke: "#1c2430", "stroke-width": 1.5 }, g);
+        var inhalt = el("g", { "pointer-events": "none" }, schrift);
+        text(inhalt, { x: b.x + 5, y: b.y + 3, w: b.w - 10, h: b.h - 6 }, name);
+      }
+    });
+
+    alle(doc, "BPMNEdge").forEach(function (k) {
+      var e = nachId[k.getAttribute("bpmnElement")];
+      var p = alle(k, "waypoint").map(function (w) { return [zahl(w, "x"), zahl(w, "y")]; });
+      if (!e || p.length < 2) return;
+      var nachricht = e.localName === "messageFlow";
+      var a = { points: p.map(function (q) { return q.join(","); }).join(" "), fill: "none", stroke: "#1c2430", "stroke-width": 1.5,
+        "marker-end": nachricht ? "url(#offen)" : "url(#voll)" };
+      if (nachricht) { a["stroke-dasharray"] = "7 5"; a["marker-start"] = "url(#kreis)"; }
+      el("polyline", a, linien);
+      if (e.getAttribute("name")) {
+        // Beschriftung rechts neben das längste senkrechte Teilstück setzen
+        var best = 0, laenge = -1;
+        for (var i = 1; i < p.length; i++) {
+          var d = Math.abs(p[i][1] - p[i - 1][1]);
+          if (d > laenge) { laenge = d; best = i; }
+        }
+        text(schrift, { x: p[best][0] + 7, y: (p[best][1] + p[best - 1][1]) / 2 - 32, w: 130, h: 64 }, e.getAttribute("name"), "links");
+      }
+    });
+    var c = alle(doc, "collaboration")[0], titel = (c && c.getAttribute("name")) || "BPMN-Modell";
+    $("titel").textContent = document.title = titel;
+    bild.appendChild(svg);
+    return { svg: svg, breite: r + 10, titel: titel };
+  }
+
+  function dateiname(titel) {
+    var u = { "ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss" };
+    return "ADONIS_KO_" + titel.replace(/[äöüÄÖÜß]/g, function (z) { return u[z]; }).replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") + ".bpmn";
+  }
+
+  var ansicht;
+  try {
+    ansicht = zeichne();
+  } catch (f) {
+    var hinweis = document.createElement("p");
+    hinweis.className = "fehler";
+    hinweis.textContent = "Das Diagramm kann nicht dargestellt werden. " + f.message;
+    bild.appendChild(hinweis);
+  }
+  var faktor = 1;
+  function groesse(f) {
+    if (!ansicht) return;
+    faktor = Math.min(3, Math.max(0.15, f));
+    ansicht.svg.setAttribute("width", ansicht.breite * faktor);
+  }
+  function einpassen() { if (ansicht) groesse((bild.clientWidth - 28) / ansicht.breite); }
+  $("kleiner").onclick = function () { groesse(faktor / 1.25); };
+  $("groesser").onclick = function () { groesse(faktor * 1.25); };
+  $("breite").onclick = einpassen;
+  $("zeigen").onclick = function () {
+    var t = $("text");
+    t.value = xml;
+    t.hidden = !t.hidden;
+    $("zeigen").textContent = t.hidden ? "BPMN-Text anzeigen" : "BPMN-Text ausblenden";
+    if (!t.hidden) { t.focus(); t.select(); }
+  };
+  $("laden").onclick = function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([xml], { type: "application/xml" }));
+    a.download = dateiname(ansicht ? ansicht.titel : "Modell");
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+  einpassen();
+}());
+</script>
+</body>
+</html>
