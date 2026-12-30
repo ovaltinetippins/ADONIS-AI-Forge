@@ -43,8 +43,8 @@ Lies vorher vollständig:
 
 - [references/modellierung.md](references/modellierung.md): XML-Struktur, IDs, Maße, Koordinaten
 - [references/dokumentation.md](references/dokumentation.md): Beschreibungstext je Task
-- [assets/vorlage_ko.bpmn](assets/vorlage_ko.bpmn): Ausgangsstruktur mit Platzhaltern
-- [assets/beispiel_wohnsitz_anmelden.bpmn](assets/beispiel_wohnsitz_anmelden.bpmn): fertiges Modell mit zwei Lanes, Zwischenereignissen und Nachrichtenflüssen
+- [assets/vorlage_ko.xml](assets/vorlage_ko.xml): Ausgangsstruktur mit Platzhaltern
+- [assets/beispiel_wohnsitz_anmelden.xml](assets/beispiel_wohnsitz_anmelden.xml): fertiges Modell mit zwei Lanes, Zwischenereignissen und Nachrichtenflüssen
 
 Baue das Modell auf der Vorlage auf und erfinde keine eigene Grundstruktur. Erzeuge für jedes Element eine neue UUID mit einem Werkzeug, z. B. Python `uuid.uuid4()`, und übernimm keine IDs aus dem Beispiel.
 
@@ -57,6 +57,8 @@ Führe das Prüfskript aus, unter Windows gegebenenfalls mit `py` statt `python3
 ```
 python3 <Skill-Ordner>/scripts/pruefe_bpmn.py <Modell.bpmn>
 ```
+
+Das Skript braucht keine weiteren Dateien dieses Skills. Liegt der Skill nur als Text vor, speichere es unverändert in einer temporären Datei und führe es von dort aus.
 
 - **FEHLER** beheben und erneut prüfen, bis keiner mehr gemeldet wird.
 - **WARNUNG** einzeln bewerten: beheben oder dem Nutzer begründen.
