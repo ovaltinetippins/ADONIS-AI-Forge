@@ -52,16 +52,16 @@ def skill(fuer_agensi=False, ordner=SKILL):
     return packe(agensi.anpassen(dateien, version()) if fuer_agensi else dateien)
 
 
-def skill_typingmind(v):
-    name = SKILL.name
-    liste = lies(SKILL / "references" / "schrittliste.md").decode("utf-8").replace("# Schrittliste", "## Schrittliste", 1)
-    text = lies(PLUGINS / "skill" / "SKILL.md").decode("utf-8")
-    text = text.replace("%%SCHRITTLISTE%%", liste.strip()).replace("%%VERSION%%", v)
-    return packe({f"{name}/SKILL.md": text.encode("utf-8"), f"{name}/LICENSE": lies(SKILL / "LICENSE")})
+VORAB = """Skill und Plugin von BPMN ADONIS KO können installiert bleiben. Jeder Skill
+braucht sein eigenes Plugin."""
+VORAB_KO = """Lösche zuerst ältere Fassungen von BPMN ADONIS KO: den Skill unter "Installed" >
+"Skills" und alle Plugins, deren Name mit "KO-Modell" beginnt oder auf
+"BPMN ADONIS KO" mit einer älteren Nummer endet. Skills und Plugins der anderen
+BPMN-ADONIS-Varianten können bleiben. Jeder Skill braucht sein eigenes Plugin."""
 
 
-def typingmind_weitere(art, kurz, vorlage, ordner, v, beispiel, dauer=""):
-    """Paket für TypingMind mit Skill, beiden Plugins, Seite und Anleitung, für die Varianten neben KO."""
+def typingmind(art, kurz, vorlage, ordner, v, beispiel, dauer="", vorab=VORAB):
+    """Paket für TypingMind mit Skill, beiden Plugins, Seite und Anleitung, für alle Varianten gleich aufgebaut."""
     def tiefer(text):  # Überschriften eine Ebene tiefer, dort steht die Liste in der SKILL.md
         return re.sub(r"^#", "##", text, flags=re.M)
 
@@ -71,9 +71,9 @@ def typingmind_weitere(art, kurz, vorlage, ordner, v, beispiel, dauer=""):
     seitenname = f"{kurz.replace('-', '_')}_werkzeug"
     for marke, inhalt in (("UEBERGEBEN", lies(PLUGINS / "uebergeben.md").decode("utf-8").strip()), ("SCHRITTLISTE", liste.strip()), ("VERSION", v)):
         text = text.replace(f"%%{marke}%%", inhalt)
-    anleitung = lies(PLUGINS / "ANLEITUNG_weitere.txt").decode("utf-8")
+    anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8")
     for marke, inhalt in (("TITEL", art["titel"]), ("STRICH", "=" * len(f"{art['titel']} {v} für TypingMind")), ("SKILL", ordner.name), ("KURZ", kurz),
-                          ("SEITE", seitenname), ("BEISPIEL", beispiel), ("DAUER", dauer), ("VERSION", v)):
+                          ("SEITE", seitenname), ("BEISPIEL", beispiel), ("DAUER", dauer), ("VORAB", vorab), ("VERSION", v)):
         anleitung = anleitung.replace(f"%%{marke}%%", inhalt)
     teile = {k: t.encode("utf-8") for k, t in baue_plugin.erzeuge(art, v).items()}
     if f"{art['titel']}, Version {v}<".encode() not in teile["seite"]:
@@ -105,22 +105,15 @@ def main():
     ziel, v, v_koi = Path(sys.argv[1]), version(), version(SKILL_KOI)
     baue_plugin.main()
     ziel.mkdir(parents=True, exist_ok=True)
-    anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
         f"bpmn-adonis-ko-{v}-claude.zip": skill(),
         f"bpmn-adonis-koi-{v_koi}-claude.zip": skill(ordner=SKILL_KOI),
-        f"bpmn-adonis-koi-{v_koi}-typingmind.zip": typingmind_weitere(
+        f"bpmn-adonis-koi-{v_koi}-typingmind.zip": typingmind(
             baue_plugin.KOI, "koi", PLUGINS / "skill-koi" / "SKILL.md", SKILL_KOI, v_koi, "Bewohnerparkausweis online beantragen"),
         f"moritz-{version(SKILL_MORITZ)}-claude.zip": skill(ordner=SKILL_MORITZ),
         f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
-        f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
-            # Zeilenenden und BOM für den Windows-Editor
-            "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
-            f"1-Skill-bpmn-adonis-ko-{v}.zip": skill_typingmind(v),
-            f"2-Plugin-bpmnio-view-{v}.json": lies(PLUGINS / "plugin-bpmnio-view.json"),
-            f"2-Plugin-offline-view-{v}.json": lies(PLUGINS / "plugin-offline-view.json"),
-            f"ko_werkzeug-{v}.html": lies(PLUGINS / "ko_werkzeug_bpmnio.html"),
-        }),
+        f"bpmn-adonis-ko-{v}-typingmind.zip": typingmind(
+            baue_plugin.KO, "ko", PLUGINS / "skill" / "SKILL.md", SKILL, v, "Parkausweis beantragen", vorab=VORAB_KO),
     }
     for name, inhalt in pakete.items():
         (ziel / name).write_bytes(inhalt)

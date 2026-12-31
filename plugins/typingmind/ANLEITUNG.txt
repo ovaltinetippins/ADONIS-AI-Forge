@@ -1,48 +1,55 @@
-BPMN ADONIS KO %%VERSION%% für TypingMind
-=================================
+%%TITEL%% %%VERSION%% für TypingMind
+%%STRICH%%
 
 Entpacke zuerst dieses Paket. Es enthält:
 
-  1-Skill-bpmn-adonis-ko-%%VERSION%%.zip     der Skill (nicht entpacken)
-  2-Plugin-bpmnio-view-%%VERSION%%.json      Plugin, Diagramm wie auf bpmn.io
-  2-Plugin-offline-view-%%VERSION%%.json     Plugin, eigene farbige Zeichnung (SVG)
-  ko_werkzeug-%%VERSION%%.html               Seite für den Browser, falls das
-                                      Plugin nicht läuft
+  1-Skill-%%SKILL%%-%%VERSION%%.zip
+      der Skill (nicht entpacken)
+  2-Plugin-%%KURZ%%-bpmnio-view-%%VERSION%%.json
+      Plugin, Diagramm wie auf bpmn.io
+  2-Plugin-%%KURZ%%-offline-view-%%VERSION%%.json
+      Plugin, eigene farbige Zeichnung (SVG)
+  %%SEITE%%-%%VERSION%%.html
+      Seite für den Browser, falls das Plugin nicht läuft
+
+%%VORAB%%
 
 
-1. Altes entfernen
-------------------
-- Skill: unter "Installed" > "Skills" den Skill "Adonis Ko Typingmind"
-  oder "Adonis Bpmn Ko" öffnen und "Uninstall" wählen.
-- Plugins: alle löschen, deren Name mit "KO-Modell" beginnt, zum Beispiel
-  "KO-Modell 2.1 (bpmn.io)" und "KO-Modell 2.1 (farbig)".
-
-2. Neues einrichten
--------------------
+1. Einrichten
+-------------
 - Skill: "+ Add skill" > "From .zip file" und die Datei
-  1-Skill-bpmn-adonis-ko-%%VERSION%%.zip wählen.
+  1-Skill-%%SKILL%%-%%VERSION%%.zip wählen.
 - Plugin: "Create new plugin" > "Import plugin from JSON" und eine der
   beiden JSON-Dateien wählen. Du kannst auch beide importieren.
 
 Prüfe danach den Namen in der Plugin-Liste. Richtig ist:
 
-  bpmn.io view · BPMN ADONIS KO %%VERSION%%
-  Offline view (SVG) · BPMN ADONIS KO %%VERSION%%
+  bpmn.io view · %%TITEL%% %%VERSION%%
+  Offline view (SVG) · %%TITEL%% %%VERSION%%
 
-Steht dort der Dateiname, zum Beispiel "2-Plugin-bpmnio-view-%%VERSION%%", hat
-der Import nicht geklappt. Lösche das Plugin und importiere es noch einmal.
-Hilft das nicht, nimm die Offline view (SVG).
+Steht dort der Dateiname, hat der Import nicht geklappt. Lösche das Plugin
+und importiere es noch einmal. Hilft das nicht, nimm die Offline view (SVG).
 
-3. Im Chat einschalten
+2. Im Chat einschalten
 ----------------------
 Beginne einen neuen Chat und öffne das Plugin-Menü neben der Modellauswahl.
 
-  EIN   Bpmn Adonis Ko
-  EIN   bpmn.io view  ODER  Offline view (SVG), immer nur eines
+  EIN   der Skill %%SKILL%%
+  EIN   bpmn.io view  ODER  Offline view (SVG) für %%TITEL%%
+  AUS   Skills und Plugins der anderen BPMN-ADONIS-Varianten
   AUS   Toolbox
 
 Ist die Toolbox an, schreibt die KI womöglich eigenen Code, statt das Plugin
 zu benutzen.
+
+3. Benutzen
+-----------
+Nenne einen Prozess, zum Beispiel "%%BEISPIEL%%".
+Die KI beschreibt ihn zuerst und fragt dann, ob sie das Modell erstellen soll.
+Nach deinem "Ja" erscheint das Diagramm.%%DAUER%%
+
+Mit "BPMN-Datei speichern" bekommst du die Datei für ADONIS. Startet kein
+Download, kopiere den Text darunter und speichere ihn mit der Endung .bpmn.
 
 4. Prüfen
 ---------
@@ -50,9 +57,10 @@ Ganz unten auf der Diagrammseite stehen die Ansicht und "Version %%VERSION%%".
 
 Erscheint statt des Diagramms eine Fehlermeldung, klicke auf "Text kopieren"
 und füge den Text in den Chat ein. Die KI schreibt die Liste dann neu.
+Stehen unter dem Diagramm Hinweise, kannst du auch sie in den Chat kopieren.
 
 Schreibt die KI nur die Schrittliste in den Chat, ist das Plugin nicht aktiv.
 Schalte es ein und schreibe "Modell anzeigen". Oder öffne
-ko_werkzeug-%%VERSION%%.html im Browser und füge die Liste dort ein.
+%%SEITE%%-%%VERSION%%.html im Browser und füge die Liste dort ein.
 
 Die Menüpunkte können in deiner Sprache etwas anders heißen.
