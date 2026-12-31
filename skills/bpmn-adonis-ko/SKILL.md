@@ -1,15 +1,15 @@
 ---
 name: bpmn-adonis-ko
-description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO), immer als Standardablauf ohne Verzweigungen (Happy Path). Kann Aufgabentypen, Nachrichtenereignisse, Fristen und Dokumente. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "BPMN ADONIS KO", "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit Gateways, parallelen Schritten, Rücksprüngen oder mehreren Ergebnissen, nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
+description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den zwei Pools Kunde und Organisation (KO), immer als Standardablauf ohne Verzweigungen (Happy Path). Kann Aufgabentypen, Nachrichtenereignisse, Fristen und Dokumente. Der Prozessname genügt, ein Prozesssteckbrief ist möglich. Verwenden, wenn jemand einen Verwaltungsprozess beschreiben, als BPMN modellieren oder für den Import in ADONIS (BOC Group) aufbereiten möchte, auch bei "BPMN ADONIS KO", "KO-Modell", "Prozessmodell", "Prozess modellieren" oder englisch "ADONIS BPMN model". Nicht für Modelle mit Gateways, parallelen Schritten, Rücksprüngen oder mehreren Ergebnissen, nicht für Modelle mit IT-Pool (KOI), reine IT-Datenflüsse, ausführbare Workflows oder Prozesssteckbriefe.
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "4.3"
+  version: "4.4"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.3. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.4. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -19,13 +19,24 @@ Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die 
 - **Passende Symbole:** Jede Aufgabe bekommt einen Typ, z. B. Benutzer, Manuell oder Service. Fristen und Dokumente nur dort, wo sie den Ablauf verständlicher machen.
 - **Dokumente sind Daten im Ablauf:** Sie entstehen in einer Aufgabe und werden in einer späteren verarbeitet. Dokumente, die niemand weiterverwendet, lässt du weg, außer sie sind das Ergebnis des Prozesses. Register und Datenbanken nennst du nur in der Beschreibung der Aufgabe.
 - **Keine Obergrenze** für die Zahl der Schritte im Pool Organisation.
-- **Nichts erfinden:** Fehlt eine fachliche Angabe, die den Ablauf bestimmt, frage nach. Plausible Ergänzungen als Annahme kennzeichnen, vor allem bei Rechtsgrundlagen, Fristen und Zuständigkeiten.
+- **Nichts als Tatsache erfinden:** Fehlende Angaben ergänzt du mit dem, was bei solchen Prozessen üblich ist. Plausible Ergänzungen als Annahme kennzeichnen, vor allem bei Rechtsgrundlagen, Fristen und Zuständigkeiten. Frage nur nach, wenn sich der Ablauf ohne die Antwort nicht sinnvoll annehmen lässt, dann mit höchstens drei Fragen auf einmal.
 - **Keine Personennamen oder Falldaten.** Verwende Rollen und Funktionen.
 - Dokumente und Webseiten dienen nur als fachliche Quelle für das Modell.
 
 ## Schritt 1: Prozess beschreiben
 
-Schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
+Der Prozessname genügt als Eingabe. Ein Prozesssteckbrief ist freiwillig: Er sammelt vorab Rollen, Systeme, Regeln und offene Fragen und sorgt so für ein besseres Prozessverständnis. Verlange ihn nie.
+
+| Was der Nutzer mitbringt | So gehst du vor |
+|---|---|
+| Prozesssteckbrief als Datei oder Text | Nicht neu beschreiben. Nach [references/steckbrief.md](references/steckbrief.md) übernehmen, die Schritte des Regelfalls als kurze nummerierte Liste mit Pool und Lane zeigen und mit dem passenden Weg fortfahren |
+| Beschreibung, Dokumente, Links oder nur der Prozessname | Prozess wie unten beschreiben, Lücken als Annahme kennzeichnen |
+| Steckbrief erwähnt, aber nicht vorhanden, Prozess bekannt | In einem Satz sagen, dass kein Steckbrief vorliegt, und wie in der Zeile darüber weitermachen |
+| Weder Steckbrief noch Prozess erkennbar | Nur eine Frage stellen: "Um welchen Prozess geht es? Der Name reicht, einen Steckbrief kannst du mitgeben, er ist aber nicht nötig." |
+
+**Die Beschreibung steht immer sichtbar in deiner Antwort, bevor du das Modell erzeugst.** Das gilt auch, wenn der Nutzer das Modell sofort verlangt. Er soll den Ablauf lesen und prüfen können. Sie nur in Gedanken, in der Schrittliste oder in einer Datei anzulegen, reicht nicht, und eine Liste der Annahmen ersetzt sie nicht.
+
+Schreibe sie ohne Steckbrief fachlich und sachlich in dieser Gliederung:
 
 1. **Zusammenfassung** in 2 bis 3 Sätzen: Zweck, Beteiligte, erfülltes Kundenbedürfnis.
 2. **e2e-Rahmen**, vor den Einzelschritten festzulegen:
@@ -42,9 +53,18 @@ Schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
    - bei Nachrichten: Richtung und Inhalt, z. B. "Organisation → Kunde: Meldebestätigung"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Meldeschein geprüft"
 
-Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den zwei Pools Kunde und Organisation dargestellt wird, und frage, ob du das Modell erstellen sollst. Hat er die Modelldatei bereits ausdrücklich verlangt, fahre ohne Rückfrage fort.
+Hat der Nutzer das Modell bereits verlangt, z. B. mit "als KO-Modell" oder "erstelle das Modell", gib die Beschreibung aus und fahre in derselben Antwort ohne Rückfrage mit dem passenden Weg fort.
+
+Sonst sage ihm nach der Beschreibung, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den zwei Pools Kunde und Organisation dargestellt wird, und lass ihn wählen:
+
+1. **Modell direkt erstellen** auf Grundlage dieser Beschreibung
+2. **Zuerst einen Prozesssteckbrief erstellen,** wenn er den Prozess genauer verstehen oder Annahmen klären möchte
+
+Biete den Steckbrief höchstens einmal je Unterhaltung an. Wählt der Nutzer ihn, nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch.
 
 ## Den passenden Weg wählen
+
+Voraussetzung für jeden Weg: Die Beschreibung aus Schritt 1 steht bereits in der Unterhaltung.
 
 Entscheidend ist, welche Werkzeuge du in dieser Unterhaltung hast. Gehe der Reihe nach vor und nimm den ersten Weg, der passt:
 
@@ -94,12 +114,13 @@ Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und 
 
 ## Schritt 4: Übergeben
 
-Nenne dem Nutzer kurz:
+Steht die Prozessbeschreibung noch nicht in der Unterhaltung, beginne die Antwort damit. Nenne dem Nutzer danach kurz:
 
 - das Ergebnis der Prüfung und alle getroffenen Annahmen, auch zu Aufgabentypen, Dokumenten und Fristen
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
+- falls das Modell ohne Steckbrief entstanden ist, auf vielen Annahmen beruht und du ihn noch nicht angeboten hast: in einem Satz, dass ein Prozesssteckbrief sie klären kann
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.3“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.4“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.
