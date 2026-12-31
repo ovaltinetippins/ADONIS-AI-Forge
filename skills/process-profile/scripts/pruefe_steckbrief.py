@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Prüft die Form eines Prozesssteckbriefs. Ändert nichts.
+"""Prüft die Form eines Prozesssteckbriefs ab Process Profile 2.0. Ändert nichts.
 
 Aufruf:  python3 pruefe_steckbrief.py STECKBRIEF.md
 
 FEHLER   muss behoben werden, Rückgabewert 1
 WARNUNG  beheben oder begründen
+Kapitel, Spalten und Felder liest das Skript aus ../assets/Steckbrief_Template.md.
 Braucht Python ab 3.8, keine Zusatzpakete.
 """
 import re
@@ -12,68 +13,108 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-PFLICHT = "QABCDEFHIO"
-OPTIONAL = "GJKLMNP"
-POOLS = {"Kunde", "Organisation", "IT"}
-ID = re.compile(r"\b(?:EV|MF|SYS|KPI|S|G|D|R|O|Q)\d{2,3}\b")
-KNOTEN = re.compile(r"\b(?:EV|S|G)\d{2,3}\b")
-MARKEN = {"Annahme", "Widerspruch", "Mehrfachinstanz", "PFLICHT", "OPTIONAL", "x", "X", " "}
-SPLITS = {"XOR", "AND", "OR", "ereignisbasiert"}
-
-# Block, Unterblock, Spalte -> erlaubte Werte
-WERTE = {
-    ("Q", "", "Typ"): {"Chat", "Dokument", "URL", "Plugin", "Interview", "BPMN-Datei"},
-    ("Q", "", "Status"): {"ausgewertet", "nicht abrufbar", "nicht lesbar"},
-    ("C", "C1", "Typ"): {"blanko", "Nachricht", "Timer", "Signal", "Bedingung"},
-    ("C", "C1", "Pool"): POOLS,
-    ("C", "C3", "Pool"): POOLS,
-    ("D", "", "Pool"): POOLS,
-    ("D", "", "Blackbox"): {"ja", "nein"},
-    ("E", "E1", "Pool"): POOLS,
-    ("E", "E1", "Aufgabentyp"): {"Manuell", "Benutzer", "Service", "Skript", "Geschäftsregel", "Senden", "Empfangen"},
-    ("F", "", "Typ"): SPLITS | {"AND-Join", "OR-Join", "XOR-Join"},
-    ("G", "", "Art"): {"Timer", "Nachricht", "Fehler", "Eskalation", "Abbruch", "Kompensation"},
-    ("I", "I2", "Aktiver Teilnehmer"): {"ja", "nein"},
-    ("I", "I4", "Zugriff"): {"liest", "schreibt", "liest und schreibt", "löst aus", "übermittelt"},
-    ("J", "", "Typ"): {"Geschäftsregel", "Gesetz", "Norm", "Compliance", "Richtlinie", "Arbeitsanweisung", "Checkliste"},
-    ("K", "", "Art"): {"vorgelagert", "nachgelagert", "aufgerufen"},
-    ("L", "L2", "Art"): {"Schwachstelle", "Medienbruch", "Risiko", "Verbesserungspotenzial"},
-    ("O", "", "Kategorie"): {"Fachfrage", "Rechtsfrage", "Scope", "Technische Umsetzung", "Daten", "Darstellung"},
-    ("O", "", "Wirkung"): {"blockierend", "nicht blockierend"},
-    ("O", "", "Status"): {"offen", "beantwortet", "zurückgestellt"},
-}
+VORLAGE = Path(__file__).resolve().parent.parent / "assets" / "Steckbrief_Template.md"
+PFLICHT = {"2.1", "2.2", "3.1", "6.1", "6.2", "6.3", "6.7", "8", "10.1", "10.4"}
 
 # Präfix -> Tabellen, die IDs dieser Art vergeben
-VERGABE = {
-    "Q": [("Q", "")], "EV": [("C", "C1"), ("C", "C3"), ("G", "")], "S": [("E", "E1")], "G": [("F", "")],
-    "MF": [("H", "")], "D": [("I", "I1")], "SYS": [("I", "I2")], "R": [("J", "")],
-    "KPI": [("L", "L1")], "O": [("O", "")],
-}
+VERGABE = {"ROL": ["3.1"], "KAN": ["3.2"], "SYS": ["3.3"], "D": ["4.1"], "R": ["5.1"], "GB": ["5.2"], "FR": ["5.3"],
+           "EV": ["6.1", "6.5", "6.7"], "S": ["6.2"], "G": ["6.4"], "MF": ["6.6"], "SST": ["7.2"], "O": ["8"],
+           "KPI": ["9.1"], "Q": ["10.1"]}
+ID = re.compile(r"\b(?:" + "|".join(sorted(VERGABE, key=len, reverse=True)) + r")\d{2,3}\b")
+KNOTEN = re.compile(r"\b(?:EV|S|G)\d{2,3}\b")
+DATEN = re.compile(r"\b(D\d{2,3})\b(?: \(([^)]*)\))?")
+MARKEN = {"Annahme", "Widerspruch"}
+SPLITS = {"XOR", "AND", "OR", "ereignisbasiert"}
+JANEIN = {"ja", "nein"}
 
+# (Tabelle, Spalte) -> erlaubte Werte
+WERTE = {
+    ("2.3", "Art"): {"vorgelagert", "nachgelagert", "aufgerufen"},
+    ("3.1", "Seite"): {"Kunde", "Organisation"},
+    ("3.1", "Intern oder extern"): {"intern", "extern"},
+    ("4.1", "Personenbezug"): JANEIN,
+    ("5.1", "Typ"): {"Gesetz", "Verordnung", "Satzung", "Richtlinie", "Arbeitsanweisung", "Norm", "Geschäftsregel"},
+    ("6.1", "Seite"): {"Kunde", "Organisation", "IT"},
+    ("6.1", "Auslöserart"): {"ohne", "Nachricht", "Zeit", "Bedingung", "Signal"},
+    ("6.2", "Aufgabentyp"): {"Benutzer", "Manuell", "Service", "Geschäftsregel", "Skript", "Senden", "Empfangen"},
+    ("6.4", "Typ"): SPLITS | {"AND-Join", "OR-Join"},
+    ("6.5", "Art"): {"Zeit", "Nachricht", "Fehler", "Eskalation", "Abbruch"},
+    ("6.5", "Unterbricht"): JANEIN | {"–"},
+    ("6.7", "Seite"): {"Kunde", "Organisation", "IT"},
+    ("6.7", "Art"): {"Erfolg", "Ablehnung", "Abbruch", "Fehler"},
+    ("7.1", "Zugriff über"): {"Benutzeroberfläche", "Schnittstelle", "Datei", "E-Mail", "intern"},
+    ("7.4", "Datentyp"): {"Text", "Ganzzahl", "Dezimalzahl", "Wahrheitswert", "Datum", "Zeitpunkt", "Auswahl", "Liste", "Datei"},
+    ("7.4", "Pflicht"): JANEIN,
+    ("7.6", "Vier-Augen-Prinzip"): JANEIN,
+    ("8", "Kategorie"): {"Fachfrage", "Rechtsfrage", "Abgrenzung", "Technik", "Daten"},
+    ("8", "Wirkung"): {"blockierend", "nicht blockierend"},
+    ("8", "Status"): {"offen", "beantwortet", "zurückgestellt"},
+    ("9.2", "Art"): {"Schwachstelle", "Medienbruch", "Risiko", "Verbesserung"},
+    ("10.1", "Typ"): {"Chat", "Dokument", "URL", "Plugin", "Interview", "Prozessmodell"},
+    ("10.1", "Status"): {"ausgewertet", "nicht abrufbar", "nicht lesbar"},
+}
+FELDER = {
+    "Prozesstyp": {"Managementprozess", "Kernprozess", "Unterstützungsprozess"},
+    "Ebene": {"Hauptprozess", "Teilprozess", "Detailprozess"},
+    "Ist oder Soll": {"Ist-Prozess", "Soll-Prozess"},
+    "Verwendung": {"Prozessmodell", "technischer Workflow", "beides"},
+}
+# Spalten, die nur IDs dieser Art enthalten dürfen (sonst nn oder –)
+VERWEISE = {("3.2", "System"): "SYS", ("3.3", "Zugeordnete Rolle"): "ROL", ("6.2", "Input"): "D", ("6.2", "Output"): "D",
+            ("6.6", "Inhalt"): "D", ("6.6", "Kanal"): "KAN", ("7.1", "Schritt"): "S", ("7.1", "System"): "SYS",
+            ("7.1", "Liest"): "D", ("7.1", "Schreibt"): "D", ("7.2", "Von"): "SYS", ("7.2", "An"): "SYS",
+            ("7.2", "Daten"): "D", ("7.2", "Auslösender Schritt"): "S", ("7.3", "Schritt"): "S", ("7.4", "Daten"): "D",
+            ("7.5", "Verzweigung"): "G", ("7.6", "Schritt"): "S", ("6.7", "Ergebnis"): "D"}
 DATENSCHUTZ = [
-    ("E-Mail-Adresse", re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")),
-    ("IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?: ?\d{4}){3,}")),
-    ("Telefonnummer", re.compile(r"(?<![\w/.-])(?:\+49|0\d{2,4})[ /-]\d[\d /-]{4,}\d")),
-    ("IP-Adresse", re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")),
+    ("eine E-Mail-Adresse", re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")),
+    ("eine IBAN", re.compile(r"\b[A-Z]{2}\d{2}(?: ?\d{4}){3,}")),
+    ("eine Telefonnummer", re.compile(r"(?<![\w/.-])(?:\+49|0\d{2,4})[ /-]\d[\d /-]{4,}\d")),
+    ("eine IP-Adresse", re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")),
     ("Zugangsdaten in einer URL", re.compile(r"[?&](?:token|key|apikey|api_key|session|sessionid|sid|password)=", re.I)),
 ]
 
 
-def ohne_marken(text):
-    return re.sub(r"\s*\[(?:Annahme|Widerspruch)\]", "", text).replace("**", "").strip()
+def rein(text):
+    """Zelle ohne Markierungen."""
+    return re.sub(r"\s*\[(?:Annahme|Widerspruch)\]", "", text or "").replace("**", "").strip()
 
 
-def zellen(zeile):
-    return [z.strip().replace("\\|", "|") for z in re.split(r"(?<!\\)\|", zeile.strip())[1:-1]]
+def daten(text):
+    return {d for d, _ in DATEN.findall(text or "")}
 
 
-class Steckbrief:
-    def __init__(self, text):
-        self.fehler, self.warnungen = [], []
+def lies(text):
+    """Abschnitte einer Datei: Nummer -> {titel, text, kopf, zeilen}."""
+    teile, nummer = {}, None
+    for nr, zeile in enumerate(text.split("\n"), 1):
+        treffer = re.match(r"#{1,2} (\d+(?:\.\d+)?) (.+)", zeile)
+        if treffer:
+            nummer = treffer[1]
+            teile.setdefault(nummer, {"titel": treffer[2].strip(), "text": "", "kopf": None, "zeilen": [], "fehler": []})
+            continue
+        if nummer is None or zeile.startswith(">"):
+            continue
+        teil = teile[nummer]
+        teil["text"] += zeile + "\n"
+        if not zeile.startswith("|"):
+            continue
+        werte = [z.strip().replace("\\|", "|") for z in re.split(r"(?<!\\)\|", zeile.strip())[1:-1]]
+        if teil["kopf"] is None:
+            teil["kopf"] = werte
+        elif all(re.fullmatch(r":?-+:?", z) for z in werte):
+            continue
+        elif len(werte) != len(teil["kopf"]):
+            teil["fehler"].append(f"Zeile {nr}: {len(werte)} Zellen, die Tabelle {nummer} hat {len(teil['kopf'])} Spalten")
+        else:
+            teil["zeilen"].append({**dict(zip(teil["kopf"], werte)), "_nr": nr})
+    return teile
+
+
+class Pruefung:
+    def __init__(self, text, vorlage):
         self.zeilen = text.split("\n")
-        self.bloecke = {}                  # Buchstabe -> Text
-        self.tabellen = defaultdict(list)  # (Block, Unterblock) -> Zeilen als dict
-        self.lies()
+        self.teile, self.soll = lies(text), lies(vorlage)
+        self.fehler, self.warnungen = [], []
 
     def f(self, text):
         if text not in self.fehler:
@@ -83,385 +124,366 @@ class Steckbrief:
         if text not in self.warnungen:
             self.warnungen.append(text)
 
-    def lies(self):
-        block = unter = ""
-        kopf = None
-        for nr, zeile in enumerate(self.zeilen, 1):
-            if re.match(r"#{1,2} ", zeile):
-                treffer = re.match(r"## ([A-Z]) ", zeile)
-                block, unter, kopf = (treffer[1] if treffer else ""), "", None
-                if treffer:
-                    if block in self.bloecke:
-                        self.f(f"Zeile {nr}: Block {block} kommt doppelt vor")
-                    self.bloecke.setdefault(block, "")
-                continue
-            treffer = re.match(r"### ([A-Z]\d) ", zeile)
-            if treffer:
-                unter, kopf = treffer[1], None
-                continue
-            if block:
-                self.bloecke[block] += zeile + "\n"
-            if not zeile.strip().startswith("|"):
-                kopf = None
-                continue
-            werte = zellen(zeile)
-            if kopf is None:
-                kopf = werte
-                continue
-            if all(re.fullmatch(r":?-+:?", z) for z in werte):
-                continue
-            if len(werte) != len(kopf):
-                self.f(f"Zeile {nr}: {len(werte)} Zellen, die Tabelle hat {len(kopf)} Spalten")
-                continue
-            for spalte, wert in zip(kopf, werte):
-                if not wert:
-                    self.f(f'Zeile {nr}: Zelle "{spalte}" ist leer, stattdessen "nn" oder "–"')
-            self.tabellen[block, unter].append({**dict(zip(kopf, werte)), "_nr": nr})
+    def tab(self, nummer):
+        return self.teile.get(nummer, {}).get("zeilen", [])
 
-    def tab(self, block, unter=""):
-        return self.tabellen.get((block, unter), [])
-
-    # ---------------------------------------------------------------- Aufbau
-
-    def pruefe_aufbau(self):
-        for b in PFLICHT:
-            if b not in self.bloecke:
-                self.f(f"Pflichtblock {b} fehlt")
-            elif not any(self.tab(*k) for k in self.tabellen if k[0] == b):
-                self.f(f"Pflichtblock {b} enthält keine ausgefüllte Tabelle")
-        for b in OPTIONAL:
-            if b not in self.bloecke:
-                self.w(f'Block {b} fehlt, ohne Inhalt "entfällt" eintragen')
-            elif not any(k[0] == b for k in self.tabellen) and "entfällt" not in self.bloecke[b]:
-                self.w(f'Block {b} ist leer, "entfällt" eintragen')
-        for teil in ("C1", "C2", "C3", "E1", "E2", "I1", "I2", "I3"):
-            if teil[0] in self.bloecke and not self.tab(teil[0], teil):
-                (self.w if teil in ("C2", "I1", "I2") else self.f)(f"Tabelle {teil} fehlt oder ist leer")
-        if not any("Qualitäts-Checkliste" in z for z in self.zeilen):
-            self.f("Die Qualitäts-Checkliste fehlt")
+    def aufbau(self):
+        if [n for n in self.teile if n in self.soll] != [n for n in self.soll if n in self.teile]:
+            self.f("Die Abschnitte stehen nicht in der Reihenfolge der Vorlage")
+        for n, soll in self.soll.items():
+            teil = self.teile.get(n)
+            if teil is None:
+                self.f(f"Abschnitt {n} {soll['titel']} fehlt")
+                continue
+            self.fehler += teil["fehler"]
+            if not soll["kopf"]:
+                continue
+            if teil["kopf"] is None or not teil["zeilen"]:
+                if n in PFLICHT:
+                    self.f(f"{n} {soll['titel']} ist Pflicht, die Tabelle fehlt oder ist leer")
+                elif teil["kopf"] or teil["text"].strip() not in ("entfällt", "nn"):
+                    self.f(f'{n}: ohne Tabelle nur "entfällt" oder "nn" eintragen')
+            elif teil["kopf"] != soll["kopf"]:
+                self.f(f"{n}: Spalten weichen von der Vorlage ab, vorgesehen: {' | '.join(soll['kopf'])}")
+            for z in teil["zeilen"]:
+                for spalte, wert in z.items():
+                    if wert == "":
+                        self.f(f'Zeile {z["_nr"]}: Zelle "{spalte}" ist leer, stattdessen "nn" oder "–"')
+        for n in ("2.1", "2.2"):
+            if [rein(z.get("Feld")) for z in self.tab(n)] != [z["Feld"] for z in self.soll[n]["zeilen"]]:
+                self.f(f"{n}: Felder weichen von der Vorlage ab: {', '.join(z['Feld'] for z in self.soll[n]['zeilen'])}")
+        for n in set(self.teile) - set(self.soll):
+            self.f(f"Abschnitt {n} gibt es in der Vorlage nicht")
+        if self.teile.get("1.2", {}).get("text", "").split() != self.soll["1.2"]["text"].split():
+            self.f("1.2: Leseregeln nicht unverändert aus der Vorlage übernommen")
+        kurz = self.teile.get("1.1", {}).get("text", "")
+        if len(kurz.split()) < 40:
+            self.f("1.1: Zusammenfassung fehlt oder ist zu kurz, 5 bis 8 Sätze")
+        if "Blockierende Fragen:" not in kurz:
+            self.f('1.1: Zeile "Blockierende Fragen:" fehlt')
         for nr, zeile in enumerate(self.zeilen, 1):
             if zeile.startswith(">"):
-                self.f(f"Zeile {nr}: Hinweis der Vorlage nicht gelöscht")
-            if zeile.startswith("## Ausfüllregeln"):
-                self.f(f'Zeile {nr}: Abschnitt "Ausfüllregeln" nicht gelöscht')
+                self.f(f"Zeile {nr}: Ausfüllregel nicht gelöscht")
             for inhalt in re.findall(r"\[([^\[\]]*)\](?!\()", zeile):
                 if inhalt not in MARKEN:
                     self.f(f"Zeile {nr}: Platzhalter [{inhalt}] nicht ersetzt")
             for art, muster in DATENSCHUTZ:
                 if muster.search(zeile):
-                    self.f(f"Zeile {nr}: enthält vermutlich eine {art}" if art != "Zugangsdaten in einer URL"
-                           else f"Zeile {nr}: enthält vermutlich {art}")
-        for (b, u, spalte), erlaubt in WERTE.items():
-            for z in self.tab(b, u):
-                wert = ohne_marken(z.get(spalte, ""))
-                if spalte not in z:
-                    self.f(f'Block {u or b}: Spalte "{spalte}" fehlt')
-                    break
-                if wert and wert != "nn" and wert not in erlaubt:
-                    self.f(f'Zeile {z["_nr"]}: {spalte} "{wert}" ist nicht erlaubt, möglich: {", ".join(sorted(erlaubt))}')
+                    self.f(f"Zeile {nr}: enthält vermutlich {art}")
+            if re.search(r"\bADONIS\b|ADONIS_", zeile):
+                self.w(f"Zeile {nr}: nennt ADONIS, der Steckbrief soll neutral bleiben")
 
-    # ------------------------------------------------------------ IDs, Quellen
+    def werte(self):
+        def pruefe(z, name, wert, erlaubt):
+            if wert not in erlaubt | {"nn", ""}:
+                self.f(f'Zeile {z["_nr"]}: {name} "{wert}" ist nicht erlaubt, möglich: {", ".join(sorted(erlaubt))}')
 
-    def pruefe_ids(self):
+        for (n, spalte), erlaubt in WERTE.items():
+            for z in self.tab(n):
+                pruefe(z, spalte, rein(z.get(spalte)), erlaubt)
+        self.feld = {}
+        for n in ("2.1", "2.2"):
+            for z in self.tab(n):
+                name, wert = rein(z.get("Feld")), rein(z.get("Wert"))
+                self.feld[name] = wert
+                if name in FELDER:
+                    pruefe(z, name, wert, FELDER[name])
+                if name in ("Prozesseigner", "Prozessmanager") and not re.fullmatch(r"ROL\d{2,3}|nn", wert):
+                    self.f(f'Zeile {z["_nr"]}: {name} als ROL-ID oder "nn" angeben')
+        for z in self.tab("3.1"):
+            for teil in rein(z.get("Beteiligung")).split(";"):
+                pruefe(z, "Beteiligung", teil.strip(), {"führt aus", "verantwortet", "wird konsultiert", "wird informiert"})
+        for (n, spalte), praefix in VERWEISE.items():
+            for z in self.tab(n):
+                for teil in rein(z.get(spalte)).split(";"):
+                    if not re.fullmatch(praefix + r"\d{2,3}(?: \([^)]*\))?|nn|–", teil.strip()):
+                        self.f(f'Zeile {z["_nr"]}: {spalte} enthält "{teil.strip()}", erlaubt sind nur {praefix}-IDs, "nn" oder "–"')
+
+    def ids(self):
         self.vergeben = {}
         for praefix, orte in VERGABE.items():
-            for b, u in orte:
-                for z in self.tab(b, u):
-                    i = z.get("ID", "")
-                    if not re.fullmatch(praefix + r"\d{2,3}", i):
-                        self.f(f'Zeile {z["_nr"]}: ID "{i}" passt nicht zum Schema {praefix}01')
-                    elif i in self.vergeben:
-                        self.f(f'Zeile {z["_nr"]}: {i} ist doppelt vergeben, zuerst in Zeile {self.vergeben[i]}')
-                    else:
-                        self.vergeben[i] = z["_nr"]
+            for z in (z for n in orte for z in self.tab(n)):
+                i = z.get("ID", "")
+                if not re.fullmatch(praefix + r"\d{2,3}", i):
+                    self.f(f'Zeile {z["_nr"]}: ID "{i}" passt nicht zum Schema {praefix}01')
+                elif i in self.vergeben:
+                    self.f(f'Zeile {z["_nr"]}: {i} ist doppelt vergeben, zuerst in Zeile {self.vergeben[i]}')
+                else:
+                    self.vergeben[i] = z["_nr"]
         genutzt = defaultdict(set)
+        fest = set(self.soll["1.2"]["text"].split("\n"))
         for nr, zeile in enumerate(self.zeilen, 1):
-            for i in ID.findall(re.sub(r"https?://[^\s|)]+", "", zeile)):
-                genutzt[i].add(nr)
+            if zeile not in fest or not zeile:
+                for i in ID.findall(re.sub(r"https?://[^\s|)]+", "", zeile)):
+                    genutzt[i].add(nr)
         for i, stellen in sorted(genutzt.items()):
             if i not in self.vergeben:
                 self.f(f"{i} wird in Zeile {min(stellen)} verwendet, ist aber nirgends definiert")
         for i, nr in self.vergeben.items():
-            if re.match(r"(Q|D|SYS)\d", i) and genutzt[i] <= {nr}:
+            if re.match(r"(Q|D|SYS|KAN|FR)\d", i) and genutzt[i] <= {nr}:
                 self.w(f"{i} ist definiert, wird aber nirgends verwendet")
-
-        status = {z["ID"]: z.get("Status") for z in self.tab("Q") if "ID" in z}
-        for (b, u), zeilen in self.tabellen.items():
-            if b == "Q":
-                continue
-            for z in zeilen:
+        status = {z.get("ID"): z.get("Status") for z in self.tab("10.1")}
+        for n, teil in self.teile.items():
+            for z in teil["zeilen"]:
                 quelle = z.get("Quelle")
                 if quelle is None:
                     continue
-                ids = re.findall(r"\bQ\d{2,3}\b", quelle)
-                for q in ids:
+                qs = re.findall(r"\bQ\d{2,3}\b", quelle)
+                for q in qs:
                     if status.get(q, "ausgewertet") != "ausgewertet":
                         self.f(f'Zeile {z["_nr"]}: Quelle {q} hat den Status "{status[q]}" und darf nicht verwendet werden')
                 rest = " ".join(str(v) for k, v in z.items() if k not in ("Quelle", "_nr"))
-                verwaltung = b == "A" and ohne_marken(z.get("Feld", "")) in ("Ersteller", "Datum", "Version", "Status")
-                if not ids and not verwaltung and not re.search(r"\bnn\b", rest) and b not in ("O", "M"):
+                if not qs and n != "8" and rein(z.get("Feld")) not in ("Version", "Datum", "Status") and not re.search(r"\bnn\b", rest):
                     self.f(f'Zeile {z["_nr"]}: Quelle fehlt, Q-ID eintragen')
 
-    # ---------------------------------------------------------------- Ablauf
-
-    def pruefe_ablauf(self):
-        pool = {}
-        for b, u in (("C", "C1"), ("C", "C3"), ("E", "E1")):
-            for z in self.tab(b, u):
-                pool[z.get("ID")] = ohne_marken(z.get("Pool", ""))
-        self.pool = pool
-        starts = {z.get("ID") for z in self.tab("C", "C1")}
-        enden = {z.get("ID") for z in self.tab("C", "C3")}
-        schritte = {z.get("ID"): z for z in self.tab("E", "E1")}
-        gateways = {z.get("ID"): z for z in self.tab("F")}
-        mitten = {z.get("ID"): z for z in self.tab("G")}
-
-        lanes = {(ohne_marken(z.get("Pool", "")), ohne_marken(z.get("Lane", ""))) for z in self.tab("D")}
+    def ablauf(self):
+        rolle = {z.get("ID"): rein(z.get("Seite")) for z in self.tab("3.1")}
+        schritte = {z.get("ID"): z for z in self.tab("6.2")}
+        gates = {z.get("ID"): z for z in self.tab("6.4")}
+        mitten = {z.get("ID"): z for z in self.tab("6.5")}
+        starts = {z.get("ID"): rein(z.get("Seite")) for z in self.tab("6.1")}
+        enden = {z.get("ID"): rein(z.get("Seite")) for z in self.tab("6.7")}
+        self.schritte, self.system = schritte, {}
+        seite = {**starts, **enden}
         for i, z in schritte.items():
-            if (pool[i], ohne_marken(z.get("Lane", ""))) not in lanes:
-                self.f(f'{i}: Lane "{z.get("Lane")}" im Pool {pool[i]} steht nicht in Block D')
-            for spalte in ("Vorgänger", "Nachfolger"):
-                if not KNOTEN.search(z.get(spalte, "")):
-                    self.f(f"{i}: {spalte} fehlt")
-        if [z.get("ID") for z in self.tab("E", "E1")] != [z.get("ID") for z in self.tab("E", "E2")]:
-            self.f("E1 und E2 enthalten nicht dieselben IDs in derselben Reihenfolge")
+            wer = rein(z.get("Ausführung durch"))
+            if re.fullmatch(r"SYS\d{2,3}", wer):
+                seite[i], self.system[i] = "IT", wer
+                if rein(z.get("Aufgabentyp")) in ("Benutzer", "Manuell"):
+                    self.f(f"{i}: Aufgabentyp {z['Aufgabentyp']} passt nicht zu einem System")
+            elif wer in rolle:
+                seite[i] = rolle[wer]
+                if rein(z.get("Aufgabentyp")) in ("Service", "Geschäftsregel", "Skript"):
+                    self.f(f"{i}: Aufgabentyp {z['Aufgabentyp']} führt ein System aus, bei \"Ausführung durch\" die SYS-ID eintragen")
+            else:
+                self.f(f'{i}: "Ausführung durch" braucht genau eine ROL-ID oder SYS-ID')
+        if [z.get("ID") for z in self.tab("6.2")] != [z.get("ID") for z in self.tab("6.3")]:
+            self.f("6.2 und 6.3 enthalten nicht dieselben IDs in derselben Reihenfolge")
 
-        # Kanten aus Sicht des Vorgängers (raus) und des Nachfolgers (rein)
-        raus, rein = set(), set()
-        for i, z in schritte.items():
-            raus |= {(i, n) for n in KNOTEN.findall(z.get("Nachfolger", ""))}
-            rein |= {(v, i) for v in KNOTEN.findall(z.get("Vorgänger", ""))}
-        for i, z in gateways.items():
-            rein |= {(v, i) for v in KNOTEN.findall(z.get("Nach Schritt", ""))}
-            for weg in self.ausgaenge(z):
-                raus |= {(i, n) for n in KNOTEN.findall(weg.split("→")[-1])}
-        fuer_g = set()
+        kanten = set()
+        for i, z in [*((z.get("ID"), z) for z in self.tab("6.1")), *schritte.items(), *mitten.items()]:
+            ziele = KNOTEN.findall(z.get("Weiter mit", ""))
+            if len(ziele) != 1:
+                self.f(f'{i}: "Weiter mit" braucht genau eine ID aus S, G oder EV')
+            kanten |= {(i, n) for n in ziele}
         for i, z in mitten.items():
-            orte = KNOTEN.findall(z.get("Position", ""))
-            ziele = KNOTEN.findall(z.get("Reaktion → Ziel-ID", "").split("→")[-1])
-            fuer_g |= {(orte[0], i)} if orte else set()
-            fuer_g |= {(i, n) for n in ziele}
-            if "angeheftet" not in z.get("Position", "") and len(orte) > 1:
-                fuer_g.add((i, orte[1]))
-            if not orte:
-                self.f(f"{i}: Position nennt keine Schritt-ID")
-            if not ziele and "zwischen" not in z.get("Position", ""):
-                self.f(f"{i}: Reaktion nennt keine Ziel-ID")
-
-        for a, b in sorted(raus - rein):
-            if b in schritte or b in gateways:
-                self.f(f"{a} führt zu {b}, aber {b} nennt {a} nicht als Vorgänger")
-            elif b in starts:
-                self.f(f"{a} führt zum Startereignis {b}")
-        for a, b in sorted(rein - raus):
-            if a in schritte or a in gateways:
-                self.f(f"{b} nennt {a} als Vorgänger, aber {a} führt nicht zu {b}")
-            elif a in enden:
-                self.f(f"{b} nennt das Endereignis {a} als Vorgänger")
-            elif a in mitten and (a, b) not in fuer_g:
-                self.f(f"{b} nennt {a} als Vorgänger, aber {a} führt nicht zu {b}")
-        for a, b in sorted(fuer_g):
-            if a in mitten and (b in schritte or b in gateways) and (a, b) not in rein:
-                self.f(f"{a} führt zu {b}, aber {b} nennt {a} nicht als Vorgänger")
-
-        kanten = raus | rein | fuer_g
-        # Pool der Gateways und Zwischenereignisse aus den Nachbarn ableiten
-        for _ in range(len(gateways) + len(mitten) + 1):
+            ort = rein(z.get("Position"))
+            treffer = re.fullmatch(r"an (S\d{2,3})", ort)
+            if treffer:
+                kanten.add((treffer[1], i))
+                if rein(z.get("Unterbricht")) == "–":
+                    self.f(f'{i}: Unterbricht "ja" oder "nein" angeben')
+            elif ort != "im Ablauf":
+                self.f(f'{i}: Position muss "an S01" oder "im Ablauf" sein')
+            if rein(z.get("Art")) == "Zeit" and not re.search(r"\bFR\d{2,3}\b|\bnn\b", z.get("Bedingung", "")):
+                self.f(f"{i}: Bedingung braucht die FR-ID der Frist aus 5.3")
+        for i, z in gates.items():
+            kanten |= {(i, n) for w in self.ausgaenge(z) for n in KNOTEN.findall(w.split("→")[-1])}
+        self.verzweigungen(gates, kanten)
+        for _ in range(len(gates) + len(mitten) + 1):
             for a, b in kanten:
-                if a in pool and b not in pool and b in self.vergeben:
-                    pool[b] = pool[a]
-                elif b in pool and a not in pool and a in self.vergeben:
-                    pool[a] = pool[b]
+                if a in seite and b not in seite:
+                    seite[b] = seite[a]
+        self.seite = seite
         for a, b in sorted(kanten):
-            if pool.get(a) and pool.get(b) and pool[a] != pool[b]:
-                self.f(f"{a} ({pool[a]}) und {b} ({pool[b]}) liegen in verschiedenen Pools, dafür einen Nachrichtenfluss verwenden")
+            if seite.get(a) and seite.get(b) and seite[a] != seite[b]:
+                self.f(f"{a} ({seite[a]}) führt zu {b} ({seite[b]}), zwischen den Seiten eine Nachricht verwenden")
+            if b in starts:
+                self.f(f"{a} führt zum Startereignis {b}")
 
-        def erreichbar(von, paare):
-            offen, gesehen = list(von), set(von)
-            nachbarn = defaultdict(set)
-            for a, b in paare:
-                nachbarn[a].add(b)
-            while offen:
-                for n in nachbarn[offen.pop()] - gesehen:
-                    gesehen.add(n)
-                    offen.append(n)
-            return gesehen
-
-        vom_start = erreichbar(starts, kanten)
-        zum_ende = erreichbar(enden, {(b, a) for a, b in kanten})
-        for i in [*schritte, *gateways, *mitten, *sorted(enden, key=str)]:
+        self.nach = {i: self.erreichbar({i}, kanten) for i in seite}
+        vom_start = self.erreichbar(set(starts), kanten)
+        zum_ende = self.erreichbar(set(enden), {(b, a) for a, b in kanten})
+        for i in [*schritte, *gates, *mitten, *enden]:
             if i not in vom_start:
                 self.f(f"{i} ist von keinem Startereignis aus erreichbar")
-        for i in [*sorted(starts, key=str), *schritte, *gateways, *mitten]:
+        for i in [*starts, *schritte, *gates, *mitten]:
             if i not in zum_ende:
-                self.f(f"Von {i} aus wird kein Endereignis erreicht")
+                self.f(f"Von {i} aus wird kein Prozessende erreicht")
 
-        for i in schritte:
-            if len({a for a, b in rein if b == i}) > 1:
-                self.w(f"{i} hat mehrere Vorgänger, davor ein XOR-Join einfügen (oder AND-Join, wenn die Wege parallel laufen)")
-            if len({b for a, b in raus if a == i}) > 1:
-                self.w(f"{i} hat mehrere Nachfolger, danach ein Gateway einfügen")
-        self.pruefe_gateways(gateways)
+        aktiv = {rein(z.get("Ausführung durch")) for z in schritte.values()}
+        for z in self.tab("3.1"):
+            if ("führt aus" in z.get("Beteiligung", "")) != (z.get("ID") in aktiv):
+                self.f(f'{z.get("ID")}: "führt aus" in 3.1 passt nicht zu den Schritten in 6.2')
+        zahl = sum("verantwortet" in z.get("Beteiligung", "") for z in self.tab("3.1"))
+        if zahl != 1:
+            self.w(f'3.1: "verantwortet" muss genau einmal vorkommen, gefunden: {zahl}')
+        self.nachrichten(schritte, starts, mitten)
+        self.datenfluss(schritte)
 
-        blackbox = {ohne_marken(z.get("Pool", "")) for z in self.tab("D") if ohne_marken(z.get("Blackbox", "")) == "ja"}
-        for p in ("Kunde", "Organisation"):
-            if p in blackbox and p == "Kunde":
-                continue
-            for name, menge in (("Startereignis", starts), ("Endereignis", enden)):
-                if not any(pool.get(i) == p for i in menge):
-                    self.f(f"Pool {p} hat kein {name}")
-        for p, lane in sorted(lanes):
-            if p == "Organisation" and not any((pool[i], ohne_marken(z.get("Lane", ""))) == (p, lane) for i, z in schritte.items()):
-                self.w(f'Lane "{lane}" der Organisation hat keinen Schritt')
-        self.pruefe_nachrichten(schritte, blackbox)
+    @staticmethod
+    def erreichbar(von, kanten):
+        nachbarn, offen, gesehen = defaultdict(set), list(von), set(von)
+        for a, b in kanten:
+            nachbarn[a].add(b)
+        while offen:
+            for n in nachbarn[offen.pop()] - gesehen:
+                gesehen.add(n)
+                offen.append(n)
+        return gesehen
 
     @staticmethod
     def ausgaenge(z):
-        return [a for a in z.get("Ausgänge (Bedingung → Ziel-ID)", "").split(";") if a.strip()]
+        return [a.strip() for a in rein(z.get("Ausgänge")).split(";") if a.strip()]
 
-    def pruefe_gateways(self, gateways):
-        for i, z in gateways.items():
-            typ, wege = ohne_marken(z.get("Typ", "")), self.ausgaenge(z)
-            for weg in wege:
-                if "→" not in weg or not KNOTEN.search(weg.split("→")[-1]):
-                    self.f(f'{i}: Ausgang "{weg.strip()}" braucht das Format "Bedingung → Ziel-ID"')
+    def verzweigungen(self, gates, kanten):
+        for i, z in gates.items():
+            typ, wege = rein(z.get("Typ")), self.ausgaenge(z)
+            for w in wege:
+                if not re.fullmatch(r".+ → (?:EV|S|G)\d{2,3}", w):
+                    self.f(f'{i}: Ausgang "{w}" braucht das Format "Bedingung → ID"')
+            namen = [w.split("→")[0].strip() for w in wege]
+            ziele = [w.split("→")[-1].strip() for w in wege]
+            if len(set(ziele)) < len(ziele):
+                self.f(f"{i}: mehrere Ausgänge führen zum selben Element")
             if typ in SPLITS and len(wege) < 2:
                 self.f(f"{i}: {typ} braucht mindestens zwei Ausgänge")
             if typ.endswith("-Join"):
                 if len(wege) != 1:
                     self.f(f"{i}: {typ} braucht genau einen Ausgang")
-                if len(KNOTEN.findall(z.get("Nach Schritt", ""))) < 2:
+                if len({a for a, b in kanten if b == i}) < 2:
                     self.f(f"{i}: {typ} führt weniger als zwei Wege zusammen")
-            if typ in ("XOR", "OR"):
-                if not ohne_marken(z.get("Fragestellung", "")).endswith("?"):
-                    self.f(f'{i}: Fragestellung muss mit "?" enden')
-                bedingungen = [w.split("→")[0].strip() for w in wege]
-                if ohne_marken(z.get("Standardpfad", "")) not in bedingungen:
-                    self.f(f"{i}: Standardpfad muss einer der Ausgänge sein: {', '.join(bedingungen)}")
-            if typ in ("AND", "OR"):
-                join = ohne_marken(z.get("Join-ID", ""))
-                if ohne_marken(gateways.get(join, {}).get("Typ", "")) != typ + "-Join":
-                    self.f(f"{i}: Join-ID muss auf ein {typ}-Join zeigen")
+            if typ in ("XOR", "OR") and not rein(z.get("Frage")).endswith("?"):
+                self.f(f'{i}: Frage muss mit "?" enden')
+            standard = rein(z.get("Standardausgang"))
+            if typ in ("XOR", "OR", "ereignisbasiert") and standard not in namen and standard != "nn":
+                self.f(f"{i}: Standardausgang muss einer der Ausgänge oder \"nn\" sein: {', '.join(namen)}")
+            if typ in ("AND", "OR") and rein(gates.get(rein(z.get("Zusammenführung")), {}).get("Typ")) != typ + "-Join":
+                self.f(f"{i}: Zusammenführung muss auf ein {typ}-Join zeigen")
 
-    def pruefe_nachrichten(self, schritte, blackbox):
-        quellen, ziele = set(), set()
-        for z in self.tab("H"):
-            i, seiten = z.get("ID"), []
-            for spalte, menge in (("Von", quellen), ("An", ziele)):
-                p, _, element = ohne_marken(z.get(spalte, "")).partition(":")
-                p, element = p.strip(), element.strip()
-                seiten.append(p)
-                if p not in POOLS:
-                    self.f(f'{i}: {spalte} braucht das Format "Pool: Element-ID"')
-                elif not element:
-                    if p not in blackbox:
-                        self.f(f"{i}: {spalte} nennt kein Element, das geht nur bei einem Blackbox-Pool")
-                elif element in self.pool and self.pool[element] != p:
-                    self.f(f"{i}: {element} liegt im Pool {self.pool[element]}, nicht im Pool {p}")
-                menge.add(element)
-            if seiten[0] == seiten[1]:
-                self.f(f"{i}: Von und An liegen im selben Pool")
-        for z in self.tab("C", "C1"):
-            if ohne_marken(z.get("Typ", "")) == "Nachricht" and z.get("ID") not in ziele:
-                self.f(f'{z.get("ID")}: Nachrichten-Start ohne eingehenden Nachrichtenfluss in Block H')
+    def nachrichten(self, schritte, starts, mitten):
+        self.eingang = defaultdict(set)
+        sender = set()
+        empfang = {i for i, z in schritte.items() if rein(z.get("Aufgabentyp")) == "Empfangen"}
+        empfang |= {z.get("ID") for z in self.tab("6.1") if rein(z.get("Auslöserart")) == "Nachricht"}
+        empfang |= {i for i, z in mitten.items() if rein(z.get("Art")) == "Nachricht"}
+        for z in self.tab("6.6"):
+            i, von, an = z.get("ID"), rein(z.get("Von")), rein(z.get("An"))
+            aussen = {"Kunde", "Organisation", "IT"} - set(self.seite.values())
+            a, b = self.seite.get(von, von), self.seite.get(an, an)
+            if von not in schritte and von not in aussen:
+                self.f(f'{i}: Von muss ein Schritt sein, nicht "{von}"')
+            if an not in empfang and an not in aussen:
+                self.f(f'{i}: An muss ein Nachrichten-Start, ein Empfangen-Schritt oder ein Ereignis der Art Nachricht sein, nicht "{an}"')
+            if a == b:
+                self.f(f"{i}: {von} und {an} liegen auf derselben Seite")
+            sender.add(von)
+            inhalt = daten(z.get("Inhalt"))
+            self.eingang[an] |= inhalt
+            if von in schritte:
+                fehlt = inhalt - daten(schritte[von].get("Output"))
+                if fehlt:
+                    self.f(f"{i} überträgt {', '.join(sorted(fehlt))}, das ist kein Output von {von}")
+            if an in schritte:
+                fehlt = inhalt - daten(schritte[an].get("Input"))
+                if fehlt:
+                    self.f(f"{i} überträgt {', '.join(sorted(fehlt))}, das ist kein Input von {an}")
+        for i in sorted(empfang - set(self.eingang), key=str):
+            self.f(f"{i} wartet auf eine Nachricht, in 6.6 kommt aber keine an")
         for i, z in schritte.items():
-            typ = ohne_marken(z.get("Aufgabentyp", ""))
-            if typ == "Senden" and i not in quellen:
-                self.w(f"{i}: Aufgabentyp Senden, aber kein Nachrichtenfluss geht von hier aus")
-            if typ == "Empfangen" and i not in ziele:
-                self.w(f"{i}: Aufgabentyp Empfangen, aber kein Nachrichtenfluss kommt hier an")
+            if rein(z.get("Aufgabentyp")) == "Senden" and i not in sender:
+                self.f(f"{i}: Aufgabentyp Senden, aber in 6.6 geht keine Nachricht davon aus")
 
-    # ------------------------------------------------- IT, Kennzahlen, Freigabe
+    def datenfluss(self, schritte):
+        status = {z.get("ID"): {s.strip() for s in rein(z.get("Statuswerte")).split(";")} for z in self.tab("4.1")}
+        gelesen, geschrieben = defaultdict(set), defaultdict(set)
+        for z in self.tab("7.1"):
+            s = rein(z.get("Schritt"))
+            gelesen[s] |= daten(z.get("Liest"))
+            geschrieben[s] |= daten(z.get("Schreibt"))
+            for spalte, ziel in (("Liest", "Input"), ("Schreibt", "Output")):
+                fehlt = daten(z.get(spalte)) - daten(schritte.get(s, {}).get(ziel))
+                if s in schritte and fehlt:
+                    self.f(f"7.1: {s} {spalte.lower()} {', '.join(sorted(fehlt))}, das ist kein {ziel} von {s}")
+        for i, z in schritte.items():
+            for d, stand in DATEN.findall(z.get("Input", "") + "; " + z.get("Output", "")):
+                if stand and stand not in status.get(d, {stand}):
+                    self.f(f'{i}: Status "{stand}" steht bei {d} nicht in 4.1')
+            for d in daten(z.get("Input")) - gelesen[i]:
+                frueher = any(d in daten(p.get("Output")) and i in self.nach.get(k, ()) and k != i for k, p in schritte.items())
+                nachricht = any(d in inhalt and i in self.nach.get(k, ()) for k, inhalt in self.eingang.items())
+                if not frueher and not nachricht:
+                    self.w(f"{i} braucht {d}, vorher entsteht es auf dieser Seite nicht und kommt mit keiner Nachricht")
+        gebraucht = set().union(*(daten(z.get("Input")) for z in schritte.values()), *(daten(z.get("Ergebnis")) for z in self.tab("6.7")),
+                                *(daten(z.get("Inhalt")) for z in self.tab("6.6")), set())
+        for i, z in schritte.items():
+            for d in sorted(daten(z.get("Output")) - gebraucht):
+                self.w(f"{i} erzeugt {d}, danach wird es nirgends gebraucht")
 
-    def pruefe_rest(self):
-        aktiv = {z.get("ID"): ohne_marken(z.get("System", "")) for z in self.tab("I", "I2")
-                 if ohne_marken(z.get("Aktiver Teilnehmer", "")) == "ja"}
-        i3 = {z.get("SYS-ID") for z in self.tab("I", "I3") if "SYS-ID" in z}
-        for i, name in aktiv.items():
-            if i not in i3:
-                self.f(f"{i} ({name}) ist aktiv, fehlt aber in I3")
-        org_lanes = {ohne_marken(z.get("Lane", "")) for z in self.tab("D") if ohne_marken(z.get("Pool", "")) == "Organisation"}
-        for z in self.tab("I", "I3"):
-            if "SYS-ID" not in z:
-                continue
-            lane = ohne_marken(z.get("Lane im KO-Modell", ""))
-            if lane != "nn" and lane not in org_lanes:
-                self.f(f'I3, {z["SYS-ID"]}: "Lane im KO-Modell" muss eine Lane der Organisation aus Block D sein')
-        in_e2 = {(z.get("ID"), s) for z in self.tab("E", "E2") for s in re.findall(r"\bSYS\d{2,3}\b", z.get("System (SYS-ID)", ""))}
-        in_i4 = {(z.get("Schritt (S-ID)"), z.get("SYS-ID")) for z in self.tab("I", "I4")}
-        for s, system in sorted(in_e2 - in_i4):
-            self.f(f"{s} nutzt {system}, der Zugriff fehlt in I4")
-        for s, system in sorted(in_i4 - in_e2, key=str):
-            self.f(f"I4 nennt {s} mit {system}, in E2 steht dieses System bei {s} nicht")
-        darstellung = [ohne_marken(z.get("Wert", "")) for z in self.tab("I", "I3")
-                       if ohne_marken(z.get("Feld", "")) == "Darstellung Pool IT"]
-        if not darstellung or darstellung[0] not in ("Pool mit Lanes", "Blackbox"):
-            self.f('I3: "Darstellung Pool IT" muss "Pool mit Lanes" oder "Blackbox" sein')
-        elif darstellung[0] == "Pool mit Lanes":
-            it_lanes = [z for z in self.tab("D") if ohne_marken(z.get("Pool", "")) == "IT"]
-            if len(it_lanes) != len(aktiv):
-                self.f(f"Block D hat {len(it_lanes)} Lanes im Pool IT, aktive Systeme in I2: {len(aktiv)}")
+    def technik(self):
+        in_71 = {(rein(z.get("Schritt")), rein(z.get("System"))) for z in self.tab("7.1")}
+        in_73 = {rein(z.get("Schritt")) for z in self.tab("7.3")}
+        for s, system in self.system.items():
+            if (s, system) not in in_71:
+                self.f(f"{s} wird von {system} ausgeführt, der Zugriff fehlt in 7.1")
+            if s not in in_73:
+                self.f(f"{s} wird von {system} ausgeführt, die Zeile in 7.3 fehlt")
+        for s in sorted(in_73 - set(self.system)):
+            self.f(f"7.3 nennt {s}, diesen Schritt führt kein System aus")
+        orte = {z.get("ID"): rein(z.get("Seite")) for z in self.tab("3.1")}
+        for z in self.tab("3.3"):
+            r = rein(z.get("Zugeordnete Rolle"))
+            if r != "nn" and orte.get(r) != "Organisation":
+                self.f(f'{z.get("ID")}: Zugeordnete Rolle muss eine Rolle der Organisation sein')
+        felder = {f"{rein(z.get('Daten'))}.{rein(z.get('Feld'))}" for z in self.tab("7.4")}
+        for z in self.tab("7.4"):
+            if not re.fullmatch(r"[a-z][a-z0-9_]*", rein(z.get("Feld"))):
+                self.f(f'Zeile {z["_nr"]}: Feld "{z.get("Feld")}" nur mit a-z, 0-9 und Unterstrich schreiben')
+        gates = {z.get("ID"): z for z in self.tab("6.4")}
+        belegt = set()
+        for z in self.tab("7.5"):
+            g, weg = rein(z.get("Verzweigung")), rein(z.get("Ausgang"))
+            belegt.add((g, weg))
+            if g in gates and weg not in [w.split("→")[0].strip() for w in self.ausgaenge(gates[g])]:
+                self.f(f'7.5: {g} hat keinen Ausgang "{weg}"')
+            for name in re.findall(r"\bD\d{2,3}\.\w+", z.get("Ausdruck", "")):
+                if name not in felder:
+                    self.f(f"7.5: Feld {name} fehlt in 7.4")
+        for g, z in gates.items():
+            if rein(z.get("Typ")) in ("XOR", "OR"):
+                for weg in [w.split("→")[0].strip() for w in self.ausgaenge(z)]:
+                    if (g, weg) not in belegt:
+                        self.f(f'7.5: Bedingung für {g}, Ausgang "{weg}" fehlt, notfalls "nn"')
 
-        verantwortlich = sum("A" in re.split(r"[^A-Z]+", ohne_marken(z.get("RACI", ""))) for z in self.tab("D"))
-        if verantwortlich != 1:
-            self.w(f"Block D: RACI A muss genau einmal vorkommen, gefunden: {verantwortlich}")
-
-        kpis = self.tab("L", "L1")
+    def rest(self):
+        kpis = self.tab("9.1")
         if kpis:
             if not 3 <= len(kpis) <= 8:
-                self.w(f"L1 enthält {len(kpis)} Kennzahlen, vorgesehen sind 3 bis 8")
+                self.w(f"9.1 enthält {len(kpis)} Kennzahlen, vorgesehen sind 3 bis 8")
             namen = " ".join(z.get("Kennzahl", "") for z in kpis).lower()
             for name in ("durchlaufzeit", "fallzahl", "fehlerquote"):
                 if name not in namen:
-                    self.w(f"L1: Kennzahl {name.capitalize()} fehlt")
-
-        a = {ohne_marken(z.get("Feld", "")): ohne_marken(z.get("Wert", "")) for z in self.tab("A")}
-        status = a.get("Status", "")
+                    self.w(f"9.1: Kennzahl {name.capitalize()} fehlt")
+        status = self.feld.get("Status", "")
         if status not in ("Entwurf", "In Abstimmung", "Freigegeben"):
-            self.f(f'Block A: Status "{status}" ist nicht erlaubt')
-        self.blockierend = [z for z in self.tab("O") if ohne_marken(z.get("Wirkung", "")) == "blockierend"
-                            and ohne_marken(z.get("Status", "")) == "offen"]
-        if status == "Freigegeben" and self.blockierend:
+            self.f(f'2.1: Status "{status}" ist nicht erlaubt')
+        self.block = [z for z in self.tab("8") if rein(z.get("Wirkung")) == "blockierend" and rein(z.get("Status")) == "offen"]
+        if status == "Freigegeben" and self.block:
             self.f("Status Freigegeben, obwohl blockierende Fragen offen sind")
-
-        in_liste = False
-        punkte = 0
-        for nr, zeile in enumerate(self.zeilen, 1):
-            if zeile.startswith("# "):
-                in_liste = "Qualitäts-Checkliste" in zeile
-            treffer = in_liste and re.match(r"- \[([ xX])\] (.*)", zeile)
-            if not treffer:
-                continue
-            punkte += 1
-            text = treffer[2].rstrip()
-            # Die Vorlage enthält selbst Klammern wie "(E1)." am Satzende, der Grund folgt nach dem Punkt.
-            if treffer[1] == " " and not re.search(r"[.)] \(.{8,}\)\.?$", text):
-                self.f(f"Zeile {nr}: Checklistenpunkt nicht erfüllt, Grund in Klammern fehlt")
-            if treffer[1] != " " and status != "Freigegeben" and "Steckbrief freigegeben" in text:
-                self.f(f"Zeile {nr}: Freigabe abgehakt, Status ist aber {status}")
-        if in_liste and not punkte:
-            self.f("Die Qualitäts-Checkliste enthält keine Punkte")
+        zeile = re.search(r"Blockierende Fragen:(.*)", self.teile.get("1.1", {}).get("text", ""))
+        if zeile and set(re.findall(r"\bO\d{2,3}\b", zeile[1])) != {z.get("ID") for z in self.block}:
+            self.f('1.1: "Blockierende Fragen:" stimmt nicht mit Kapitel 8 überein')
+        for z in self.tab("8"):
+            if (rein(z.get("Status")) == "beantwortet") == (rein(z.get("Antwort")) == "nn"):
+                self.f(f'{z.get("ID")}: Status und Antwort passen nicht zusammen')
 
     def bericht(self):
-        fehlend = [b for b in PFLICHT if b not in self.bloecke]
-        if len(fehlend) > 5:
-            print("FEHLER   Der Steckbrief folgt nicht der Vorlage, es fehlen die Blöcke " + ", ".join(fehlend))
+        fehlt = [n for n in self.soll if n not in self.teile]
+        if len(fehlt) > 10:
+            print("FEHLER   Der Steckbrief folgt nicht der Vorlage von Process Profile 2, viele Abschnitte fehlen")
             return 1
-        self.pruefe_aufbau()
-        self.pruefe_ids()
-        self.pruefe_ablauf()
-        self.pruefe_rest()
+        for schritt in (self.aufbau, self.werte, self.ids, self.ablauf, self.technik, self.rest):
+            schritt()
         for text in self.fehler:
             print("FEHLER  ", text)
         for text in self.warnungen:
             print("WARNUNG ", text)
         inhalt = "\n".join(z for z in self.zeilen if z.startswith("|"))
         print(f"\nErgebnis: {len(self.fehler)} Fehler, {len(self.warnungen)} Warnungen")
-        print(f'Offen: {len(re.findall(r"(?<![a-zäöüß])nn(?![a-zäöüß])", inhalt))} Angaben "nn", '
-              f'{inhalt.count("[Annahme]")} Annahmen, {inhalt.count("[Widerspruch]")} Widersprüche, '
-              f"{len(self.blockierend)} blockierende Fragen")
-        for z in self.blockierend:
-            print(f'  {z.get("ID")}: {z.get("Offene Frage oder Annahme")}')
+        print(f'Offen: {len(re.findall(r"(?<![a-zäöüß])nn(?![a-zäöüß])", inhalt))} Angaben "nn", {inhalt.count("[Annahme]")} Annahmen, '
+              f'{inhalt.count("[Widerspruch]")} Widersprüche, {len(self.block)} blockierende Fragen')
+        for z in self.block:
+            print(f'  {z.get("ID")}: {z.get("Frage")}')
         return 1 if self.fehler else 0
 
 
@@ -472,10 +494,10 @@ def main():
     if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
     try:
-        text = Path(sys.argv[1]).read_text(encoding="utf-8-sig")
+        text, vorlage = (Path(p).read_text(encoding="utf-8-sig") for p in (sys.argv[1], VORLAGE))
     except (OSError, UnicodeDecodeError) as grund:
         sys.exit(f"Datei nicht lesbar: {grund}")
-    sys.exit(Steckbrief(text).bericht())
+    sys.exit(Pruefung(text, vorlage).bericht())
 
 
 if __name__ == "__main__":
