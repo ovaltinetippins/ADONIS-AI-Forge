@@ -23,8 +23,9 @@ from xml.sax.saxutils import escape
 
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
+CHAT = Path("/mnt/user-data/outputs")  # Ausgabeordner im Claude Chat
 OMG = "http://www.omg.org/spec/"
-VERSION = "4.5"
+VERSION = "4.6"
 ANHANG = ("EINGABE", "AUSGABE")
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
 TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
@@ -124,12 +125,12 @@ def lesen(text):
         rechts = max(rechts, x + (93 if spalte and not aufgabe else b))
         # Dokumente stehen unter der Aufgabe: links der Mitte, wenn dort Platz ist, sonst rechts davon.
         # Von dem Dokument ganz rechts führt eine Linie unter den folgenden Elementen durch zur nächsten Aufgabe.
-        frei, links = x + 84, plan and not plan.von_unten
+        frei, links = x + 94, plan and not plan.von_unten
         for d in sorted(plan.dokumente, key=lambda d: ("", "oben", "unten").index(d.kanal)) if plan else ():
             if links and d.kanal != "unten":
                 d.mx, links = x + 12, False
             else:
-                d.mx, frei = frei + 45, frei + 100
+                d.mx, frei = frei + 45, frei + 110
             rechts = max(rechts, frei - 10)
         if plan:
             plan.k, k.dokumente = k, plan.dokumente
@@ -287,7 +288,8 @@ def lesen(text):
             else:
                 d = zeige(z, name)
                 d.quelle, d.nr = str(uuid.uuid4()), nr
-                d.genutzt = any(f.art == "NACHRICHT" and pool_von(f.f[0]) is not z.plan.pool for f in folge[i + 1:i + 2])
+                d.genutzt = any(f.art == "NACHRICHT" and pool_von(f.f[0]) is not z.plan.pool
+                                and (f is folge[i + 1] or gleich(name.split(" [")[0]) in gleich(" ".join(f.f[2:]))) for f in folge[i + 1:])
     for _, z in aufgaben:
         for d in z.plan.dokumente:
             if d.quelle and not d.genutzt:
@@ -559,7 +561,8 @@ def uebergabe(ziel, seite):
     """Letzte Ausgabe des Skripts: was der Agent dem Nutzer in welcher Reihenfolge gibt."""
     if seite.is_file():
         print(f"""
-ÜBERGABE in Claude Chat: zwei getrennte Aufrufe von present_files, nacheinander, nicht in einem Aufruf
+ÜBERGABE: Beide Dateien jetzt im Chat zeigen, mit dem vorhandenen Werkzeug dafür, z. B. present_files oder SendUserFile.
+Zwei getrennte Aufrufe nacheinander, nicht in einem Aufruf. Nur wenn es kein solches Werkzeug gibt, die Pfade nennen.
   1. Aufruf, nur diese Datei: {ziel.resolve()}
   2. Aufruf, nur diese Datei: {seite.resolve()}
   Die .html-Datei muss die letzte sein, sonst sieht der Nutzer kein Diagramm.""")
@@ -573,7 +576,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("liste", type=Path)
     parser.add_argument("--version", action="version", version=f"BPMN ADONIS KO {VERSION}")
-    parser.add_argument("--ordner", type=Path, default=Path("Create_BPMN"), help="Zielordner, Standard: Create_BPMN")
+    parser.add_argument("--ordner", type=Path, default=CHAT if CHAT.parent.is_dir() else Path("Create_BPMN"),
+                        help="Zielordner, Standard: im Claude Chat der Ausgabeordner, sonst Create_BPMN")
     parser.add_argument("--ersetzen", action="store_true", help="vorhandene Dateien überschreiben")
     args = parser.parse_args()
     try:

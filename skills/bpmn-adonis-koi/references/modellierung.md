@@ -61,7 +61,7 @@ Alle Angaben in Pixeln.
 |---|---|
 | Task | 151 × 76 |
 | Ereignis | 36 × 36 |
-| Dokument | 48 × 56, Name 100 breit |
+| Dokument | 48 × 56, Name 100 breit, Mitte links bei Task-x + 12, rechts bei Task-x + 139 |
 | Beschriftung eines Ereignisses | 100 × 40, unter dem Ereignis; darüber, wenn von unten eine Verbindung ankommt |
 
 **Pools und Lanes**
