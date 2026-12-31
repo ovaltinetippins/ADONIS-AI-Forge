@@ -6,6 +6,7 @@ Skills nach dem offenen Format [Agent Skills](https://agentskills.io/specificati
 |---|---|
 | [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen und Dokumenten. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
 | [BPMN ADONIS KOI](bpmn-adonis-koi/SKILL.md) (`bpmn-adonis-koi`) | Wie BPMN ADONIS KO, zusätzlich mit dem Pool IT und einer Lane je System. Der Prozessname genügt, ein Prozesssteckbrief ist freiwillig. Braucht Codeausführung und ist für Claude gedacht. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KOI`. |
+| [Process Profile](process-profile/SKILL.md) (`process-profile`) | Prozesssteckbriefe für Verwaltungsprozesse erstellen, ändern und prüfen, als Grundlage für Modelle und technische Workflows. |
 
 ## Installation
 
@@ -62,9 +63,17 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 - bpmn-js hat eine [eigene Lizenz](bpmn-adonis-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
 - Fehlt der Ordner `assets/bpmn-js`, zeigt die Seite die eigene Zeichnung, die Offline view (SVG). Die BPMN-Datei ist in beiden Fällen gleich.
 
+## Process Profile
+
+Installation wie oben, mit dem Ordner `process-profile` statt `bpmn-adonis-ko`. Beispiel für einen Aufruf:
+
+> Erstelle einen Steckbrief für den Prozess „Bewohnerparkausweis beantragen" aus diesen Notizen.
+
+Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. Er ist vor allem für LLMs gedacht, die daraus Prozessmodelle und technische Workflows erstellen: Zusammenfassung und Leseregeln zuerst, jede Angabe nur einmal, keine Hinweise auf ein Werkzeug, eigenes Kapitel für Datenschutz, Sicherheit und Governance. `assets/Steckbrief_Template.md` hat deshalb einen eigenen Aufbau, unabhängig von `templates/Steckbrief_Template.md` des Copilot-Agenten. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichten, Dokumente, Zugriffsrechte, Verantwortung und Quellen und braucht nur Python ab 3.8. Wie aus dem Steckbrief ein BPMN-Modell wird, steht in `references/modellierung.md`.
+
 ## Pakete und Version
 
-`python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete mit der Versionsnummer aus `SKILL.md`:
+`python3 skills/baue_pakete.py ZIELORDNER` baut die Pakete von BPMN ADONIS KO und KOI mit der Versionsnummer aus `SKILL.md`:
 
 - `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
 - `bpmn-adonis-koi-Z-claude.zip`: der KOI-Skill mit eigener Versionsnummer
