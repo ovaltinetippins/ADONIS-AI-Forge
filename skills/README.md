@@ -68,7 +68,7 @@ Installation wie oben, mit dem Ordner `process-profile` statt `bpmn-adonis-ko`. 
 
 > Erstelle einen Steckbrief für den Prozess „Bewohnerparkausweis beantragen" aus diesen Notizen.
 
-Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. Er ist seit Version 2.0 vor allem für LLMs gedacht, die daraus Prozessmodelle und technische Workflows erstellen: Zusammenfassung und Leseregeln zuerst, jede Angabe nur einmal, keine Hinweise auf ein Werkzeug. `assets/Steckbrief_Template.md` hat deshalb einen eigenen Aufbau, unabhängig von `templates/Steckbrief_Template.md` des Copilot-Agenten. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichten, Dokumente und Quellen und braucht nur Python ab 3.8. Wie aus dem Steckbrief ein BPMN-Modell wird, steht in `references/modellierung.md`.
+Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. Er ist vor allem für LLMs gedacht, die daraus Prozessmodelle und technische Workflows erstellen: Zusammenfassung und Leseregeln zuerst, jede Angabe nur einmal, keine Hinweise auf ein Werkzeug, eigenes Kapitel für Datenschutz, Sicherheit und Governance. `assets/Steckbrief_Template.md` hat deshalb einen eigenen Aufbau, unabhängig von `templates/Steckbrief_Template.md` des Copilot-Agenten. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichten, Dokumente, Zugriffsrechte, Verantwortung und Quellen und braucht nur Python ab 3.8. Wie aus dem Steckbrief ein BPMN-Modell wird, steht in `references/modellierung.md`.
 
 ## Pakete und Version
 
