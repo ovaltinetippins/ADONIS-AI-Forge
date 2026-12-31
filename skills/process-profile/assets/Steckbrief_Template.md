@@ -40,7 +40,7 @@
 9. **Platzhalter und Beispiele:** Alle `[...]` ersetzen. Die Beispielzeilen beschreiben den fiktiven Prozess "Wohngeld beantragen", zeigen nur einen Ausschnitt (nicht gezeigte IDs wie S05 gehören zum fiktiven Gesamtprozess) und sind vollständig zu ersetzen. Alle Zeilen, die mit `>` beginnen, im fertigen Steckbrief löschen. Die Zeilen **BPMN-Ziel (ADONIS)** bleiben stehen.
 10. **ADONIS:** Nur die im jeweiligen BPMN-Ziel genannten Elemente verwenden. Sequenzflüsse (Vorgänger/Nachfolger) verlaufen nur innerhalb eines Pools; jeder Wechsel zwischen Pools ist ein Nachrichtenfluss (Block H).
 11. **Quellenpflicht:** Jede inhaltliche Angabe braucht eine Quelle.
-    - Alle genutzten Quellen (Chat, Dokument, URL, Interview, BPMN-Datei) zuerst in Block Q erfassen.
+    - Alle genutzten Quellen (Chat, Dokument, URL, Plugin, Interview, BPMN-Datei) zuerst in Block Q erfassen.
     - In jeder Tabelle steht in der Spalte "Quelle" die Q-ID, mehrere mit "; " getrennt (z.B. Q01; Q03).
     - Bei "[Annahme]" ist die Quelle die Q-ID, aus der die Annahme abgeleitet wurde. Bei "nn" ist die Quelle "–".
     - Widersprechen sich Quellen: beide Angaben mit ihren Q-IDs in die Zelle schreiben und "[Widerspruch]" anhängen.
@@ -55,9 +55,9 @@
 
 > **Ausfüllregel:**
 > - Eine Zeile je Quelle. Die Beschreibung im Chat ist immer eine eigene Quelle (Typ "Chat").
-> - Typ ist genau einer der Werte "Chat", "Dokument", "URL", "Interview", "BPMN-Datei".
-> - Fundstelle: Dateipfad (bei Dokumenten mit Kapitel oder Seite), vollständige URL ohne Token oder Sitzungsparameter, bei Interviews nur die Rolle der befragten Person (kein Name).
-> - Stand: Dokumentdatum, bei URLs das Abrufdatum, bei Chat und Interview das Datum der Aussage.
+> - Typ ist genau einer der Werte "Chat", "Dokument", "URL", "Plugin", "Interview", "BPMN-Datei". "Plugin" steht für alles, was über ein angebundenes Werkzeug kommt (z.B. Google Drive, SharePoint, Confluence, Datenbank).
+> - Fundstelle: Dateipfad (bei Dokumenten mit Kapitel oder Seite), vollständige URL ohne Token oder Sitzungsparameter, bei Plugins Name des Werkzeugs und Titel des Inhalts, bei Interviews nur die Rolle der befragten Person (kein Name).
+> - Stand: Dokumentdatum, bei URLs und Plugins das Abrufdatum, bei Chat und Interview das Datum der Aussage.
 > - Status ist genau einer der Werte "ausgewertet", "nicht abrufbar", "nicht lesbar". Nicht ausgewertete Quellen werden nicht als Quelle verwendet.
 
 | ID | Typ | Titel / Beschreibung | Fundstelle | Stand | Status |
@@ -308,6 +308,13 @@
 >   4. Welche Fehler oder Ausnahmen können im System auftreten? → Block G
 >
 >   "Verarbeitung bekannt" ist "ja", sobald mindestens ein Schritt des Systems in E erfasst ist. Unbekannte Angaben mit "nn" eintragen, nicht erfinden.
+> - **I3, Lane im KO-Modell:** Lane der Organisation, der die Schritte des Systems zugeordnet werden, wenn ein Modell nur die Pools Kunde und Organisation zeigt. In der Regel die Rolle, die das Ergebnis weiterbearbeitet.
+> - **I4:** Eine Zeile je Systemzugriff eines Schritts. Jeder Schritt mit SYS-ID in E2 kommt hier mindestens einmal vor, auch bei Systemen, die nur Werkzeug oder Datenspeicher sind.
+>   - Zugriff ist genau einer der Werte "liest", "schreibt", "liest und schreibt", "löst aus" (startet eine Verarbeitung), "übermittelt" (sendet Daten an die Gegenstelle).
+>   - Gegenstelle: SYS-ID des anderen Systems, sonst die Rolle oder "–". Übergaben zwischen zwei Systemen immer erfassen, auch wenn beide im Pool IT liegen.
+>   - Übertragung: fachlich benennen (z.B. Schnittstelle, Dateiexport, E-Mail, manuelle Eingabe). Zeitpunkt: z.B. sofort, nächtlich, auf Anforderung.
+>   - Verhalten bei Fehler: was geschieht, wenn das System ausfällt oder Daten fehlen. Mit Folgen für den Ablauf zusätzlich in Block G.
+>   - Keine Servernamen, Adressen oder Zugangsdaten.
 > - **Darstellung Pool IT** ist genau einer der Werte "Pool mit Lanes" oder "Blackbox":
 >   - **"Pool mit Lanes" (Standard):** sobald für mindestens ein System "Verarbeitung bekannt = ja" gilt. Jedes aktive System erhält eine Lane. Systeme mit "Verarbeitung bekannt = nein" erhalten eine Lane nur mit Nachrichten-Startereignis und Endereignis.
 >   - **"Blackbox":** nur, wenn kein aktives System existiert oder für kein System eine Verarbeitung bekannt ist. Die Begründung nennt die fehlenden Informationen; diese werden zusätzlich in L2 als "Verbesserungspotenzial" (offene Klärung) erfasst.
@@ -328,14 +335,20 @@
 | SYS03 | DMS | Bescheide archivieren | DMS | manuell | nein | Q04 |
 
 ### I3 Darstellung Pool IT [PFLICHT]
-| SYS-ID | Eingang (MF-ID) | Verarbeitung im System (S-IDs) | Ausgang (MF-ID) | Verarbeitung bekannt | Quelle |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| SYS01 | MF02 | S08; S09 | MF03 | ja | Q04 |
+| SYS-ID | Eingang (MF-ID) | Verarbeitung im System (S-IDs) | Ausgang (MF-ID) | Verarbeitung bekannt | Lane im KO-Modell | Quelle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| SYS01 | MF02 | S08; S09 | MF03 | ja | Sachbearbeitung | Q04 |
 
 | Feld | Wert | Quelle |
 | :--- | :--- | :--- |
 | **Darstellung Pool IT** | Pool mit Lanes | Q04 |
 | **Begründung** | Automatische Berechnung und Rückmeldung des Fachverfahrens sind beschrieben | Q04 |
+
+### I4 Systemzugriffe und Schnittstellen
+| Schritt (S-ID) | SYS-ID | Zugriff | Daten (D-ID) | Gegenstelle | Übertragung | Zeitpunkt | Verhalten bei Fehler | Quelle |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| S02 | SYS01 | liest und schreibt | D01 | – | manuelle Eingabe | auf Anforderung | nn | Q04 |
+| S08 | SYS01 | liest und schreibt | D01; D04 | – | – | sofort | Berechnung wird wiederholt | Q04 |
 
 ## J Regeln und Vorgaben [OPTIONAL]
 **BPMN-Ziel (ADONIS):** Geschäftsregel-Aufgaben (businessRuleTask), Bedingungen an Gateways, Textanmerkungen.
@@ -345,6 +358,17 @@
 | ID | Regel / Vorgabe | Typ | Fundstelle | Bezug (ID) | Quelle |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | R01 | Anspruch nach Einkommensgrenzen berechnen | Gesetz | § 19 WoGG | S08 | Q03 |
+
+---
+
+## P Weitere Informationen aus den Quellen [OPTIONAL]
+**BPMN-Ziel (ADONIS):** Keine festen Modellelemente. Vorrat für Beschreibungen der Aufgaben und für spätere Modelle.
+
+> **Ausfüllregel:** Hier steht, was für den Prozess wichtig ist und in keinen anderen Block passt, z.B. Mengen und Spitzenzeiten, Öffnungszeiten, Ausstattung, geplante Änderungen, örtliche Besonderheiten. Nichts wiederholen, was schon in einem anderen Block steht. Bezug ist eine ID oder "Gesamtprozess".
+
+| Thema | Information | Bezug (ID) | Quelle |
+| :--- | :--- | :--- | :--- |
+| Spitzenzeiten | Im Januar doppelt so viele Anträge | EV01 | Q04 |
 
 ---
 
@@ -377,6 +401,8 @@
 - [ ] Ausnahmen, Fristen und Eskalationen sind beschrieben (G).
 - [ ] Jeder Wechsel zwischen Pools hat einen Nachrichtenfluss (H).
 - [ ] Für jedes aktive IT-System sind Eingang, Verarbeitung und Ausgang erfasst oder als "nn" gekennzeichnet; die Darstellung des Pools IT ist festgelegt und begründet, Blackbox nur bei fehlenden Informationen (I3, D).
+- [ ] Für jeden Schritt mit IT-System sind Zugriff, Daten und Übertragung erfasst oder als "nn" gekennzeichnet (I4).
+- [ ] Jede ausgewertete Quelle ist vollständig übernommen, auch Angaben ohne eigenen Block (P).
 
 **Eindeutigkeit**
 - [ ] Schrittbezeichnungen folgen dem Muster Objekt + Verb (E1).

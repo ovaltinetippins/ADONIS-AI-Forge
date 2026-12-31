@@ -68,7 +68,7 @@ Installation wie oben, mit dem Ordner `process-profile` statt `bpmn-adonis-ko`. 
 
 > Erstelle einen Steckbrief für den Prozess „Bewohnerparkausweis beantragen" aus diesen Notizen.
 
-Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichtenflüsse und Quellenangaben und braucht nur Python ab 3.8. `assets/Steckbrief_Template.md` ist eine Kopie von `templates/Steckbrief_Template.md`. Änderungen an der Vorlage in beiden Dateien vornehmen.
+Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichtenflüsse und Quellenangaben und braucht nur Python ab 3.8. `assets/Steckbrief_Template.md` beruht auf `templates/Steckbrief_Template.md` und ist seit Version 1.1 erweitert: Quellen aus Plugins, Systemzugriffe und Schnittstellen (I4), Zuordnung der IT-Schritte im KO-Modell (I3) und weitere Informationen (Block P). Damit reicht ein Steckbrief für KO-Modelle und für Modelle mit IT.
 
 ## Pakete und Version
 

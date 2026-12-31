@@ -12,10 +12,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-VERSION = "1.0"
-
 PFLICHT = "QABCDEFHIO"
-OPTIONAL = "GJKLMN"
+OPTIONAL = "GJKLMNP"
 POOLS = {"Kunde", "Organisation", "IT"}
 ID = re.compile(r"\b(?:EV|MF|SYS|KPI|S|G|D|R|O|Q)\d{2,3}\b")
 KNOTEN = re.compile(r"\b(?:EV|S|G)\d{2,3}\b")
@@ -24,7 +22,7 @@ SPLITS = {"XOR", "AND", "OR", "ereignisbasiert"}
 
 # Block, Unterblock, Spalte -> erlaubte Werte
 WERTE = {
-    ("Q", "", "Typ"): {"Chat", "Dokument", "URL", "Interview", "BPMN-Datei"},
+    ("Q", "", "Typ"): {"Chat", "Dokument", "URL", "Plugin", "Interview", "BPMN-Datei"},
     ("Q", "", "Status"): {"ausgewertet", "nicht abrufbar", "nicht lesbar"},
     ("C", "C1", "Typ"): {"blanko", "Nachricht", "Timer", "Signal", "Bedingung"},
     ("C", "C1", "Pool"): POOLS,
@@ -36,6 +34,7 @@ WERTE = {
     ("F", "", "Typ"): SPLITS | {"AND-Join", "OR-Join", "XOR-Join"},
     ("G", "", "Art"): {"Timer", "Nachricht", "Fehler", "Eskalation", "Abbruch", "Kompensation"},
     ("I", "I2", "Aktiver Teilnehmer"): {"ja", "nein"},
+    ("I", "I4", "Zugriff"): {"liest", "schreibt", "liest und schreibt", "löst aus", "übermittelt"},
     ("J", "", "Typ"): {"Geschäftsregel", "Gesetz", "Norm", "Compliance", "Richtlinie", "Arbeitsanweisung", "Checkliste"},
     ("K", "", "Art"): {"vorgelagert", "nachgelagert", "aufgerufen"},
     ("L", "L2", "Art"): {"Schwachstelle", "Medienbruch", "Risiko", "Verbesserungspotenzial"},
@@ -381,6 +380,19 @@ class Steckbrief:
         for i, name in aktiv.items():
             if i not in i3:
                 self.f(f"{i} ({name}) ist aktiv, fehlt aber in I3")
+        org_lanes = {ohne_marken(z.get("Lane", "")) for z in self.tab("D") if ohne_marken(z.get("Pool", "")) == "Organisation"}
+        for z in self.tab("I", "I3"):
+            if "SYS-ID" not in z:
+                continue
+            lane = ohne_marken(z.get("Lane im KO-Modell", ""))
+            if lane != "nn" and lane not in org_lanes:
+                self.f(f'I3, {z["SYS-ID"]}: "Lane im KO-Modell" muss eine Lane der Organisation aus Block D sein')
+        in_e2 = {(z.get("ID"), s) for z in self.tab("E", "E2") for s in re.findall(r"\bSYS\d{2,3}\b", z.get("System (SYS-ID)", ""))}
+        in_i4 = {(z.get("Schritt (S-ID)"), z.get("SYS-ID")) for z in self.tab("I", "I4")}
+        for s, system in sorted(in_e2 - in_i4):
+            self.f(f"{s} nutzt {system}, der Zugriff fehlt in I4")
+        for s, system in sorted(in_i4 - in_e2, key=str):
+            self.f(f"I4 nennt {s} mit {system}, in E2 steht dieses System bei {s} nicht")
         darstellung = [ohne_marken(z.get("Wert", "")) for z in self.tab("I", "I3")
                        if ohne_marken(z.get("Feld", "")) == "Darstellung Pool IT"]
         if not darstellung or darstellung[0] not in ("Pool mit Lanes", "Blackbox"):
