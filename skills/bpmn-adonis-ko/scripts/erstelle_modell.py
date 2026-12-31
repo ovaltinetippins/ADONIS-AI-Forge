@@ -24,7 +24,7 @@ from xml.sax.saxutils import escape
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "4.4"
+VERSION = "4.5"
 ANHANG = ("EINGABE", "AUSGABE")
 ARTEN = ("PROZESS", "KUNDE", "ORGANISATION", "START", "AUFGABE", *ANHANG, "NACHRICHT", "SENDEN", "FRIST", "WECHSEL", "ENDE")
 TYPEN = {"einfach": "task", "benutzer": "userTask", "manuell": "manualTask", "service": "serviceTask",
@@ -564,7 +564,7 @@ def uebergabe(ziel, seite):
   2. Aufruf, nur diese Datei: {seite.resolve()}
   Die .html-Datei muss die letzte sein, sonst sieht der Nutzer kein Diagramm.""")
     print(f"""
-Der Nutzer muss die Prozessbeschreibung mit allen Schritten im Chat lesen können. Fehlt sie dort noch, gib sie jetzt zuerst aus.
+Ablauf und Annahmen, die schon in der Unterhaltung stehen, nicht wiederholen.
 Die Schrittliste (.txt) weder bereitstellen noch erwähnen.
 Letzte Zeile der Antwort: Erstellt mit BPMN ADONIS KO, Version {VERSION}""")
 

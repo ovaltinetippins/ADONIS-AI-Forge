@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Liegt bpmn-js in assets/bpmn-js bei, gilt dafür die eigene Lizenz dort.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat, Claude Code, Codex, Cursor. Ohne sie, z. B. in TypingMind, liefert der Skill eine Schrittliste, aus der die mitgelieferte Seite ko_werkzeug.html Diagramm und BPMN-Datei erzeugt.
 metadata:
-  version: "4.4"
+  version: "4.5"
 ---
 
 # BPMN ADONIS KO: Modelle mit Kunde und Organisation
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.4. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KO, Version 4.5. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -34,7 +34,7 @@ Der Prozessname genügt als Eingabe. Ein Prozesssteckbrief ist freiwillig: Er sa
 | Steckbrief erwähnt, aber nicht vorhanden, Prozess bekannt | In einem Satz sagen, dass kein Steckbrief vorliegt, und wie in der Zeile darüber weitermachen |
 | Weder Steckbrief noch Prozess erkennbar | Nur eine Frage stellen: "Um welchen Prozess geht es? Der Name reicht, einen Steckbrief kannst du mitgeben, er ist aber nicht nötig." |
 
-**Die Beschreibung steht immer sichtbar in deiner Antwort, bevor du das Modell erzeugst.** Das gilt auch, wenn der Nutzer das Modell sofort verlangt. Er soll den Ablauf lesen und prüfen können. Sie nur in Gedanken, in der Schrittliste oder in einer Datei anzulegen, reicht nicht, und eine Liste der Annahmen ersetzt sie nicht.
+**Die Beschreibung steht immer sichtbar in deiner Antwort, bevor du das Modell erzeugst.** Der Nutzer soll den Ablauf lesen und prüfen können. Sie nur in Gedanken, in der Schrittliste oder in einer Datei anzulegen, reicht nicht, und eine Liste der Annahmen ersetzt sie nicht.
 
 Schreibe sie ohne Steckbrief fachlich und sachlich in dieser Gliederung:
 
@@ -53,18 +53,21 @@ Schreibe sie ohne Steckbrief fachlich und sachlich in dieser Gliederung:
    - bei Nachrichten: Richtung und Inhalt, z. B. "Organisation → Kunde: Meldebestätigung"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Meldeschein geprüft"
 
-Hat der Nutzer das Modell bereits verlangt, z. B. mit "als KO-Modell" oder "erstelle das Modell", gib die Beschreibung aus und fahre in derselben Antwort ohne Rückfrage mit dem passenden Weg fort.
+### Danach nachfragen
 
-Sonst sage ihm nach der Beschreibung, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den zwei Pools Kunde und Organisation dargestellt wird, und lass ihn wählen:
+Beende deine Antwort nach der Beschreibung mit dieser Frage und warte auf die Antwort:
 
-1. **Modell direkt erstellen** auf Grundlage dieser Beschreibung
-2. **Zuerst einen Prozesssteckbrief erstellen,** wenn er den Prozess genauer verstehen oder Annahmen klären möchte
+> Soll ich daraus ein BPMN-Modell für ADONIS mit den zwei Pools Kunde und Organisation erstellen? Du kannst vorher noch etwas ändern oder zuerst einen Prozesssteckbrief erstellen lassen, um Annahmen zu klären.
 
-Biete den Steckbrief höchstens einmal je Unterhaltung an. Wählt der Nutzer ihn, nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch.
+- **Frage immer,** auch wenn der Nutzer schon in seiner ersten Nachricht ein Modell verlangt hat, z. B. mit "als KO-Modell". Starte vor seiner Zustimmung kein Skript und erstelle keine Schrittliste und keine Datei.
+- **Stimmt er zu,** fahre mit dem passenden Weg fort, ohne die Beschreibung zu wiederholen. Nennt er dabei Änderungen, übernimm sie und nenne sie kurz, eine weitere Rückfrage ist nicht nötig.
+- **Will er nur etwas ändern,** passe die betroffenen Schritte an und frage erneut.
+- **Wählt er den Steckbrief,** nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch. Biete den Steckbrief höchstens einmal je Unterhaltung an und lass den Hinweis in späteren Fragen weg.
+- **Ohne Rückfrage** geht es nur weiter, wenn ein fertiger Prozesssteckbrief vorliegt und der Nutzer daraus ein Modell verlangt, wenn er ausdrücklich keine Rückfrage möchte oder wenn er ein Modell aus dieser Unterhaltung ändern lässt.
 
 ## Den passenden Weg wählen
 
-Voraussetzung für jeden Weg: Die Beschreibung aus Schritt 1 steht bereits in der Unterhaltung.
+Voraussetzung für jeden Weg: Die Beschreibung aus Schritt 1 steht bereits in der Unterhaltung, und der Nutzer hat dem Modell zugestimmt oder eine Ausnahme aus "Danach nachfragen" gilt.
 
 Entscheidend ist, welche Werkzeuge du in dieser Unterhaltung hast. Gehe der Reihe nach vor und nimm den ersten Weg, der passt:
 
@@ -114,13 +117,13 @@ Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und 
 
 ## Schritt 4: Übergeben
 
-Steht die Prozessbeschreibung noch nicht in der Unterhaltung, beginne die Antwort damit. Nenne dem Nutzer danach kurz:
+Der Nutzer kennt die Beschreibung schon. Wiederhole weder den Ablauf noch bereits genannte Annahmen, fasse dich kurz und nenne nur:
 
-- das Ergebnis der Prüfung und alle getroffenen Annahmen, auch zu Aufgabentypen, Dokumenten und Fristen
+- das Ergebnis der Prüfung in einem Satz
+- nur Annahmen und Abweichungen, die erst beim Modellieren dazugekommen sind, falls es welche gibt
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
-- falls das Modell ohne Steckbrief entstanden ist, auf vielen Annahmen beruht und du ihn noch nicht angeboten hast: in einem Satz, dass ein Prozesssteckbrief sie klären kann
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.4“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KO, Version 4.5“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.
