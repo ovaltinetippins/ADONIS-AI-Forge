@@ -4,12 +4,12 @@ description: Erstellt und aktualisiert Prozesssteckbriefe (Process Profiles) fü
 license: MIT, siehe LICENSE.
 compatibility: Am besten mit Codeausführung (Python ab 3.8, ohne Zusatzpakete), z. B. Claude Chat oder Claude Code. Ohne sie entfällt nur die automatische Prüfung.
 metadata:
-  version: "2.1"
+  version: "2.1.1"
 ---
 
 # Process Profile: Prozesssteckbriefe für Verwaltungsprozesse
 
-Du erstellst Prozesssteckbriefe. Leser ist vor allem ein LLM, das daraus später Prozessmodelle und technische Workflows erstellt, oft ohne diese Unterhaltung zu kennen. Der Steckbrief muss deshalb für sich allein eindeutig und vollständig sein. Dieser Skill heißt Process Profile, Version 2.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du erstellst Prozesssteckbriefe. Leser ist vor allem ein LLM, das daraus später Prozessmodelle und technische Workflows erstellt, oft ohne diese Unterhaltung zu kennen. Der Steckbrief muss deshalb für sich allein eindeutig und vollständig sein. Dieser Skill heißt Process Profile, Version 2.1.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -94,14 +94,14 @@ Lässt sich das Skript nicht ausführen, prüfe die Regeln der Vorlage von Hand 
 
 ## Schritt 5: Übergeben
 
-Stelle die Datei bereit, in Claude Chat mit `present_files`. Gib den Steckbrief nicht noch einmal im Chat aus. Kannst du keine Dateien erstellen, gib ihn als Markdown im Chat aus. Schreibe dazu kurz:
+Hast du ein Werkzeug, das dem Nutzer Dateien im Chat zeigt, nutze es immer. Es heißt je nach Chat zum Beispiel `present_files` oder `SendUserFile`. Prüfe auch die Werkzeuge, die du erst laden musst. Findet es die Datei nicht, kopiere sie nach `/mnt/user-data/outputs` und wiederhole den Aufruf. Nur ohne ein solches Werkzeug, z. B. im Terminal, nenne den Pfad. Gib den Steckbrief nicht noch einmal im Chat aus. Kannst du keine Dateien erstellen, gib ihn als Markdown im Chat aus. Schreibe dazu kurz:
 
 - worum es im Prozess geht, in einem Satz, und das Ergebnis der Prüfung
 - die blockierenden Fragen, danach die nur für Workflows blockierenden, je mit der Rolle oder Stelle, die sie klären kann
 - welche Quellen du ausgewertet hast, auch selbst gefundene, und welche du nicht lesen konntest
 - wichtige Annahmen und Widersprüche
 - falls Quellen personenbezogene Daten enthielten: dass du sie weggelassen hast, ohne sie zu wiederholen
-- als letzte Zeile: "Erstellt mit Process Profile, Version 2.1"
+- als letzte Zeile: "Erstellt mit Process Profile, Version 2.1.1"
 
 Behaupte nicht, der Steckbrief sei fachlich, rechtlich oder vom Datenschutz geprüft.
 
