@@ -54,7 +54,7 @@ Das Protokoll dient der Nachvollziehbarkeit: Wer nicht dabei war, soll schnell v
 
 ---
 
-Erstellt mit Moritz, Version 1.1
+Erstellt mit Moritz, Version 1.2
 ```
 
 Setze am Ende der Kopfzeilen und jeder Zeile "Frage" zwei Leerzeichen, damit der Umbruch erhalten bleibt.
