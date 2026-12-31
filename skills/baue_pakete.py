@@ -5,21 +5,25 @@ Aufruf:  python3 skills/baue_pakete.py ZIELORDNER
 
 bpmn-adonis-ko-X-claude.zip       vollständiger Skill mit bpmn-js, z. B. für Claude Chat
 bpmn-adonis-co-Y-agensi.zip       Skill für Agensi mit eigenem Namen und eigener Version, siehe agensi.py
-bpmn-adonis-ko-X-typingmind.zip   Paket für TypingMind: Skill, beide Plugins, Anleitung
-bpmn-adonis-koi-Z-claude.zip      vollständiger Skill mit den Pools Kunde, IT und Organisation, nur für Claude
+bpmn-adonis-ko-X-typingmind-skill.zip   Skill KO für TypingMind
+bpmn-adonis-koi-Z-claude.zip      vollständiger Skill mit den Pools Kunde, IT und Organisation, für Claude
+bpmn-adonis-koi-Z-typingmind-skill.zip  Skill KOI für TypingMind
+bpmn-adonis-plugin-P-....json     ein Plugin für alle Skills in TypingMind, als bpmn.io view oder Offline view (SVG)
 moritz-M-claude.zip               Interview zur Prozessaufnahme, übergibt an die anderen Skills
 
-TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
-plugins/typingmind/skill, dort zeichnet immer das Plugin.
+TypingMind erhält eigene kurze Skills ohne Skripte und XML-Vorlagen aus
+plugins/typingmind/skill und skill-koi, dort zeichnet immer das Plugin.
 """
 import io
 import re
-import runpy
 import sys
 import zipfile
 from pathlib import Path
 
 import agensi
+
+sys.path.append(str(Path(__file__).resolve().parents[1] / "plugins" / "typingmind"))
+import baue_plugin
 
 HIER = Path(__file__).resolve().parent
 SKILL = HIER / "bpmn-adonis-ko"
@@ -49,12 +53,22 @@ def skill(fuer_agensi=False, ordner=SKILL):
     return packe(agensi.anpassen(dateien, version()) if fuer_agensi else dateien)
 
 
-def skill_typingmind(v):
-    name = SKILL.name
-    liste = lies(SKILL / "references" / "schrittliste.md").decode("utf-8").replace("# Schrittliste", "## Schrittliste", 1)
-    text = lies(PLUGINS / "skill" / "SKILL.md").decode("utf-8")
-    text = text.replace("%%SCHRITTLISTE%%", liste.strip()).replace("%%VERSION%%", v)
-    return packe({f"{name}/SKILL.md": text.encode("utf-8"), f"{name}/LICENSE": lies(SKILL / "LICENSE")})
+def typingmind(vorlage, ordner):
+    """Skill für TypingMind: eine SKILL.md mit der Schrittliste darin. Er zeichnet über das gemeinsame Plugin."""
+    # Überschriften eine Ebene tiefer, weil die Liste Teil der SKILL.md wird
+    liste = re.sub(r"^#", "##", lies(ordner / "references" / "schrittliste.md").decode("utf-8"), flags=re.M)
+    liste = re.sub(r"^Inhalt: .*\n\n", "", liste, flags=re.M).replace("das Skript", "das Werkzeug").replace("Das Skript", "Das Werkzeug")
+    text = lies(vorlage).decode("utf-8")
+    for marke, inhalt in (("UEBERGEBEN", lies(PLUGINS / "uebergeben.md").decode("utf-8").strip()), ("SCHRITTLISTE", liste.strip()),
+                          ("VERSION", re.search(r'version: "(.+?)"', lies(ordner / "SKILL.md").decode("utf-8"))[1])):
+        text = text.replace(f"%%{marke}%%", inhalt)
+    return packe({f"{ordner.name}/SKILL.md": text.encode("utf-8"), f"{ordner.name}/LICENSE": lies(ordner / "LICENSE")})
+
+
+def plugins(arten):
+    """Beide gemeinsamen Plugins für TypingMind, gebraucht wird nur eines davon."""
+    return {f"bpmn-adonis-plugin-{baue_plugin.VERSION}-{name}.json": baue_plugin.plugin(arten, mit).encode("utf-8")
+            for name, mit in (("bpmnio-view", True), ("offline-view", False))}
 
 
 def version(ordner=SKILL):
@@ -72,23 +86,17 @@ def version(ordner=SKILL):
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    ziel, v = Path(sys.argv[1]), version()
-    runpy.run_path(str(PLUGINS / "baue_plugin.py"))
+    ziel, v, v_koi = Path(sys.argv[1]), version(), version(SKILL_KOI)
+    baue_plugin.main()
     ziel.mkdir(parents=True, exist_ok=True)
-    anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
         f"bpmn-adonis-ko-{v}-claude.zip": skill(),
-        f"bpmn-adonis-koi-{version(SKILL_KOI)}-claude.zip": skill(ordner=SKILL_KOI),
+        f"bpmn-adonis-koi-{v_koi}-claude.zip": skill(ordner=SKILL_KOI),
+        f"bpmn-adonis-koi-{v_koi}-typingmind-skill.zip": typingmind(PLUGINS / "skill-koi" / "SKILL.md", SKILL_KOI),
         f"moritz-{version(SKILL_MORITZ)}-claude.zip": skill(ordner=SKILL_MORITZ),
         f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
-        f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
-            # Zeilenenden und BOM für den Windows-Editor
-            "ANLEITUNG.txt": anleitung.replace("\n", "\r\n").encode("utf-8-sig"),
-            f"1-Skill-bpmn-adonis-ko-{v}.zip": skill_typingmind(v),
-            f"2-Plugin-bpmnio-view-{v}.json": lies(PLUGINS / "plugin-bpmnio-view.json"),
-            f"2-Plugin-offline-view-{v}.json": lies(PLUGINS / "plugin-offline-view.json"),
-            f"ko_werkzeug-{v}.html": lies(PLUGINS / "ko_werkzeug_bpmnio.html"),
-        }),
+        f"bpmn-adonis-ko-{v}-typingmind-skill.zip": typingmind(PLUGINS / "skill" / "SKILL.md", SKILL),
+        **plugins([baue_plugin.KO, baue_plugin.KOI]),
     }
     for name, inhalt in pakete.items():
         (ziel / name).write_bytes(inhalt)

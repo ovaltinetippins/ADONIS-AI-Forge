@@ -361,22 +361,25 @@ function ioAngaben(ein, aus) {
   return ein.length + aus.length ? "<ioSpecification>" + ein.map(a => `<dataInput id="dataInput_${a.id}"/>`).join("") + aus.map(a => `<dataOutput id="dataOutput_${a.id}"/>`).join("")
     + satz("dataInput", ein) + satz("dataOutput", aus) + "</ioSpecification>" : "";
 }
+// Lange Wörter bekommen in der Anzeige eine Trennstelle vor ihrem letzten Bestandteil, bpmn-js trennt sonst irgendwo
+const TEILE = /(.{4,})(bestätigung|bescheinigung|bescheid|bewilligung|genehmigung|berechtigung|ermächtigung|erklärung|mitteilung|benachrichtigung|anmeldung|abmeldung|meldung|prüfung|bearbeitung|festsetzung|versicherung|vereinbarung|berechnung|verwaltung|abrechnung|forderung|antrag|nachweis|ausweis|formular|unterlagen|dokument|verfahren|register|nummer|frist|stelle|behörde|leitung|abteilung|zusammenstellen|system|portal|zeugnis|urkunde|vertrag|gebühr|rechnung)/i;
+const trenne = s => s.replace(/[^\s\-]{16,}/g, wort => wort.replace(TEILE, "$1\u00ad$2"));
 // anzeige: Namen der Nachrichten neben die Linie setzen, nur für die Darstellung mit bpmn-js
 function bpmn(m, anzeige) {
-  const kollab = uuid(), shape = (id, x, y, b, h, mehr = "", innen = "") =>
+  const name = s => esc(anzeige ? trenne(s) : s), kollab = uuid(), shape = (id, x, y, b, h, mehr = "", innen = "") =>
     `<bpmndi:BPMNShape bpmnElement="${id}"${mehr}><omgdc:Bounds x="${x}" y="${y}" width="${b}" height="${h}"/>${innen}</bpmndi:BPMNShape>\n`;
   const attribut = (name, typ, wert, mehr) => `<adonis:attribute name="${name}" type="${typ}" notebook="1" sourcelang="" novalue="0"${mehr}><adonis:value>${wert}</adonis:value><adonis:metavalue/></adonis:attribute>`;
   let s = `<?xml version="1.0" encoding="utf-8"?>
 <definitions xmlns="${OMG}BPMN/20100524/MODEL" xmlns:adonis="${BOC}" xmlns:bpmn="${OMG}BPMN/20100524/MODEL" xmlns:bpmndi="${OMG}BPMN/20100524/DI" xmlns:omgdc="${OMG}DD/20100524/DC" xmlns:omgdi="${OMG}DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="definition__${uuid()}" typeLanguage="http://www.w3.org/2001/XMLSchema" xsi:schemaLocation="${OMG}BPMN/20100524/MODEL ${OMG}BPMN/2.0/20100501/BPMN20.xsd" targetNamespace="${BOC}">
 <collaboration id="Collaboration_${kollab}" name="${esc(m.titel)}" isClosed="false">\n`;
   for (const p of m.pools) s += `<participant processRef="process_${p.id}" name="${p.name}" id="_${p.id}"/>\n`;
-  for (const n of m.nachrichten) s += `<messageFlow id="_${n.id}" name="${esc(n.name)}" sourceRef="_${n.von.id}" targetRef="_${n.zu.id}"><extensionElements><adonis:connector>${attribut("DISPLAY_DENOMNIATION", "BOOL", "true", "")}${attribut("REPRESENTATION_HAS_PROCESS", "ENUM", "automatisch", ' lang-independent="v0"')}</adonis:connector></extensionElements></messageFlow>\n`;
+  for (const n of m.nachrichten) s += `<messageFlow id="_${n.id}" name="${name(n.name)}" sourceRef="_${n.von.id}" targetRef="_${n.zu.id}"><extensionElements><adonis:connector>${attribut("DISPLAY_DENOMNIATION", "BOOL", "true", "")}${attribut("REPRESENTATION_HAS_PROCESS", "ENUM", "automatisch", ' lang-independent="v0"')}</adonis:connector></extensionElements></messageFlow>\n`;
   s += "</collaboration>\n";
   for (const p of m.pools) {
     s += `<process name="${p.name}" id="process_${p.id}" isExecutable="false" isClosed="false" processType="None">\n<laneSet id="laneSet_${p.id}">\n`;
-    for (const l of p.lanes) s += `<lane name="${esc(l.name)}" id="_${l.id}">${m.knoten.filter(k => k.lane === l).map(k => `<flowNodeRef>_${k.id}</flowNodeRef>`).join("")}</lane>\n`;
+    for (const l of p.lanes) s += `<lane name="${name(l.name)}" id="_${l.id}">${m.knoten.filter(k => k.lane === l).map(k => `<flowNodeRef>_${k.id}</flowNodeRef>`).join("")}</lane>\n`;
     s += "</laneSet>\n";
-    for (const k of m.knoten.filter(k => k.pool === p)) s += `<${k.typ} name="${esc(k.name)}" id="_${k.id}"${k.aufgabe ? ' isForCompensation="false"' : ""}>`
+    for (const k of m.knoten.filter(k => k.pool === p)) s += `<${k.typ} name="${name(k.name)}" id="_${k.id}"${k.aufgabe ? ' isForCompensation="false"' : ""}>`
       + (k.doku ? `<documentation textFormat="text/plain">${esc(k.doku)}</documentation>` : "")
       + (k.vor ? `<incoming>_${k.fluss}</incoming>` : "") + (k.nach ? `<outgoing>_${k.nach.fluss}</outgoing>` : "")
       + (k.nachricht || k.sendet ? `<messageEventDefinition id="messageEventDefinition_${k.id}"/>` : "")
@@ -384,7 +387,7 @@ function bpmn(m, anzeige) {
       + ioAngaben(k.ein, k.aus)
       + k.ein.map(a => `<dataInputAssociation id="_${a.id}"><sourceRef>${a.ref}</sourceRef><targetRef>dataInput_${a.id}</targetRef></dataInputAssociation>`).join("")
       + k.aus.map(a => `<dataOutputAssociation id="_${a.id}"><sourceRef>dataOutput_${a.id}</sourceRef><targetRef>${a.ref}</targetRef></dataOutputAssociation>`).join("") + `</${k.typ}>\n`
-      + k.dokumente.map(d => `<dataObjectReference id="dataObjectReference_${d.id}" name="${esc(d.name)}" dataObjectRef="_${d.objekt}"/>\n`
+      + k.dokumente.map(d => `<dataObjectReference id="dataObjectReference_${d.id}" name="${name(d.name)}" dataObjectRef="_${d.objekt}"/>\n`
         + (d.neu ? `<dataObject name="${esc(d.name.split(" [")[0])}" id="_${d.objekt}"/>\n` : "")).join("");
     for (const f of m.linien) if (f.zu.pool === p) s += `<sequenceFlow sourceRef="_${f.von.id}" targetRef="_${f.zu.id}" id="_${f.id}"/>\n`;
     s += "</process>\n";
