@@ -13,10 +13,10 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 SKILLS = HIER.parents[1] / "skills"
 ASSETS = SKILLS / "bpmn-adonis-ko" / "assets"
-VERSION = "1.0"  # Version des Plugins, erhöhen bei jeder Änderung an einer der Seiten
+VERSION = "1.1"  # Version des Plugins, erhöhen bei jeder Änderung an einer der Seiten
 NAME = "bpmn_modell_anzeigen"
 KO = {"art": "KO", "inhalt": "Kunde und Organisation", "seite": ASSETS / "ko_werkzeug.html"}
-KOI = {"art": "KOI", "inhalt": "Kunde, IT und Organisation", "muster": r"^\W*IT\W*\|", "seite": HIER / "koi_werkzeug.html"}
+KOI = {"art": "KOI", "inhalt": "Kunde, IT und Organisation", "muster": r"^\W*(?:[a-z]{0,2}\d+\W+)?IT\W*\|", "seite": HIER / "koi_werkzeug.html"}
 BLOCK = re.compile(r"<!--BPMN_JS-->.*?<!--/BPMN_JS-->\n", re.S)
 
 
@@ -51,6 +51,7 @@ def plugin(arten, mit_bpmn_js):
         fuss = re.search(r"Version [\d.]+(?=</p>)", html)[0]
         seiten[a["art"]] = html.replace(fuss + "</p>", f"{fuss} · Plugin {VERSION}</p>")
     muster = {a["art"]: a["muster"] for a in arten if "muster" in a}
+    ohne = [a["art"] for a in arten if not a.get("kuerzel")]
     code = f"""function {NAME}(params) {{
   const bibliothek = {js(bibliothek() if mit_bpmn_js else "")};
   const seiten = {js(seiten)};
@@ -61,7 +62,10 @@ def plugin(arten, mit_bpmn_js):
   const kurz = s => String(s || "").toLowerCase().replace(/[^a-z]/g, "");
   const art = Object.keys(muster).find(a => new RegExp(muster[a], "m").test(zeilen))
     || Object.keys(seiten).find(a => kurz(a) === kurz(params.modellart)) || "KO";
-  return seiten[art].replace("<!--BPMN_JS-->", () => bibliothek).replace("%%SCHRITTE%%", () => liste);
+  // Ein Kürzel wie "k1" vor der Zeilenart ist in den Listen ohne Kürzel ohne Bedeutung, Trennzeilen von Tabellen auch
+  const klar = {js(ohne)}.includes(art) ? zeilen.replace(/^[ \\t|:-]*---[ \\t|:-]*$/gm, "")
+    .replace(/^([^\\w\\n]*)[a-z]{{0,2}}\\d+[^\\w\\n]*\\|[^\\w\\n]*(?=(?:[A-Z]{{4,}}|IT)\\W*\\|)/gm, "$1") : liste;
+  return seiten[art].replace("<!--BPMN_JS-->", () => bibliothek).replace("%%SCHRITTE%%", () => klar);
 }}"""
     inhalt = {
         "id": kennung,
