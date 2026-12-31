@@ -14,7 +14,7 @@ NAME = "bpmn-adonis-ko"
 # Bei Agensi heißt der Skill anders und hat eine eigene Versionsnummer. CO: Customer/Organisation
 NAME_AGENSI = "bpmn-adonis-co"
 TITEL = "BPMN Diagram for ADONIS (Customer/Organisation)"
-VERSION = "4.3"
+VERSION = "4.6"
 HINWEIS = "Independent skill, not a product of BOC Group, the maker of ADONIS."
 # Kurzbeschreibung für das Angebot, das Formular von Agensi liest sie aus SKILL.md (höchstens 300 Zeichen)
 SUMMARY = ("Turns the description of an administrative process into a BPMN 2.0 model for import into ADONIS, including "

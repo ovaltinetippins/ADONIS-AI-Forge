@@ -31,7 +31,7 @@ foreignObject{overflow:visible}
 <p>Schrittliste, zum Ändern oder Einfügen:</p>
 <textarea id="liste"></textarea>
 <button id="zeichnen">Diagramm zeichnen</button>
-<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.3</p>
+<p id="version"><b id="ansicht"></b> · BPMN ADONIS KO, Version 4.6</p>
 <script type="text/plain" id="schritte">
 %%SCHRITTE%%
 </script>
@@ -102,10 +102,10 @@ function lesen(text) {
     // Von dem Dokument ganz rechts führt eine Linie unter den folgenden Elementen durch zur nächsten Aufgabe.
     if (plan) {
       const wege = ["", "oben", "unten"];
-      let frei = x + 84, links = !plan.vonUnten;
+      let frei = x + 94, links = !plan.vonUnten;
       for (const d of [...plan.dokumente].sort((a, b) => wege.indexOf(a.kanal) - wege.indexOf(b.kanal))) {
         if (links && d.kanal !== "unten") { d.mx = x + 12; links = false; }
-        else { d.mx = frei + 45; frei += 100; }
+        else { d.mx = frei + 45; frei += 110; }
         rechts = Math.max(rechts, frei - 10);
       }
       plan.k = k;
@@ -247,7 +247,8 @@ function lesen(text) {
       d = zeige(plan, name);
       d.quelle = uuid();
       d.nr = nr;
-      d.genutzt = folge.slice(i + 1, i + 2).some(f => f.art === "NACHRICHT" && poolVon(f.f[0]) !== plan.pool);
+      d.genutzt = folge.slice(i + 1).some((f, j) => f.art === "NACHRICHT" && poolVon(f.f[0]) !== plan.pool
+        && (!j || gleich(f.f.slice(2).join(" ")).includes(gleich(name.split(" [")[0]))));
     }
   }
   for (const [, a] of aufgaben) for (const d of a.plan.dokumente) if (d.quelle && !d.genutzt)
@@ -495,7 +496,7 @@ function zeichnen() {
   } catch (e) {
     m = null;
     $("titel").textContent = e.message;
-    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 4.3) konnte das Diagramm nicht zeichnen. " + e.message + "."
+    $("bitte").value = "Das Werkzeug BPMN ADONIS KO (Version 4.6) konnte das Diagramm nicht zeichnen. " + e.message + "."
       + (e.roh ? '\nBetroffene Zeile: ' + e.roh : "") + "\nKorrigiere die Schrittliste nach den Regeln des Skills BPMN ADONIS KO und zeige das Modell mit der vollständigen Liste neu an.";
     $("hilfe").hidden = false;
   }
