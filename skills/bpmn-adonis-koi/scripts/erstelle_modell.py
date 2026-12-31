@@ -22,7 +22,7 @@ import pruefe_bpmn
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "1.0"
+VERSION = "1.1"
 ANHANG = ("EINGABE", "AUSGABE")
 # Von oben nach unten
 POOLS = {"KUNDE": "Kunde", "IT": "IT", "ORGANISATION": "Organisation"}

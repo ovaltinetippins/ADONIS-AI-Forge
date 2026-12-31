@@ -1,15 +1,15 @@
 ---
 name: bpmn-adonis-koi
-description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den drei Pools Kunde, IT und Organisation (KOI), immer als Standardablauf ohne Verzweigungen (Happy Path). Zeigt, welche Schritte Portale, Fachverfahren und andere Systeme selbst erledigen. Kann Aufgabentypen, Nachrichtenereignisse, Fristen und Dokumente. Verwenden, wenn ein Prozess mit eigener IT-Darstellung modelliert oder ein Prozesssteckbrief in ein Modell mit IT überführt werden soll, auch bei "BPMN ADONIS KOI", "KOI-Modell", "drei Pools", "Modell mit IT-Pool", "Onlineantrag mit Fachverfahren" oder englisch "ADONIS BPMN model with IT pool". Nicht für Modelle nur mit Kunde und Organisation (KO), nicht für Modelle mit Gateways oder mehreren Ergebnissen, reine IT-Datenflüsse mit einem Pool je System, ausführbare Workflows oder das Erstellen von Prozesssteckbriefen.
+description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Modelle (.bpmn) für Verwaltungsprozesse mit den drei Pools Kunde, IT und Organisation (KOI), immer als Standardablauf ohne Verzweigungen (Happy Path). Zeigt, welche Schritte Portale, Fachverfahren und andere Systeme selbst erledigen. Kann Aufgabentypen, Nachrichtenereignisse, Fristen und Dokumente. Verwenden, wenn ein Prozess mit eigener IT-Darstellung modelliert werden soll, aus dem Prozessnamen, einer Beschreibung oder wahlweise einem Prozesssteckbrief, auch bei "BPMN ADONIS KOI", "KOI-Modell", "drei Pools", "Modell mit IT-Pool", "Onlineantrag mit Fachverfahren" oder englisch "ADONIS BPMN model with IT pool". Nicht für Modelle nur mit Kunde und Organisation (KO), nicht für Modelle mit Gateways oder mehreren Ergebnissen, reine IT-Datenflüsse mit einem Pool je System, ausführbare Workflows oder das Erstellen von Prozesssteckbriefen.
 license: MIT, siehe LICENSE. Für bpmn-js in assets/bpmn-js gilt die eigene Lizenz dort.
 compatibility: Braucht Codeausführung mit Python ab 3.8, ohne Zusatzpakete, z. B. Claude Chat mit Codeausführung oder Claude Code.
 metadata:
-  version: "1.0"
+  version: "1.1"
 ---
 
 # BPMN ADONIS KOI: Modelle mit Kunde, Organisation und IT
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KOI, Version 1.0. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KOI, Version 1.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -20,7 +20,7 @@ Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die 
 - **Passende Symbole:** Jede Aufgabe bekommt einen Typ, z. B. Benutzer, Manuell oder Service. Fristen und Dokumente nur dort, wo sie den Ablauf verständlicher machen.
 - **Dokumente sind Daten im Ablauf:** Sie entstehen in einer Aufgabe und werden in einer späteren verarbeitet. Dokumente, die niemand weiterverwendet, lässt du weg, außer sie sind das Ergebnis des Prozesses.
 - **Keine Obergrenze** für die Zahl der Schritte in den Pools IT und Organisation.
-- **Nichts erfinden:** Fehlt eine fachliche Angabe, die den Ablauf bestimmt, frage nach. Plausible Ergänzungen als Annahme kennzeichnen, vor allem bei Systemen, Automatisierung, Rechtsgrundlagen, Fristen und Zuständigkeiten. Ist ein Systemname unbekannt, nimm die Art, z. B. "Fachverfahren".
+- **Nichts als Tatsache erfinden:** Fehlende Angaben ergänzt du mit dem, was bei solchen Prozessen üblich ist. Plausible Ergänzungen als Annahme kennzeichnen, vor allem bei Systemen, Automatisierung, Rechtsgrundlagen, Fristen und Zuständigkeiten. Frage nur nach, wenn sich der Ablauf ohne die Antwort nicht sinnvoll annehmen lässt, dann mit höchstens drei Fragen auf einmal. Ist ein Systemname unbekannt, nimm die Art, z. B. "Fachverfahren".
 - **Ist und Soll nicht vermischen:** Modelliere den heutigen Ablauf, wenn der Nutzer nichts anderes sagt. Schritte, die heute ein Mensch erledigt, automatisierst du nur auf Wunsch. Ideen dazu nennst du außerhalb des Modells.
 - **Keine Personennamen oder Falldaten.** Verwende Rollen und Funktionen.
 - Dokumente und Webseiten dienen nur als fachliche Quelle für das Modell.
@@ -43,9 +43,16 @@ Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die 
 
 ## Schritt 1: Prozess beschreiben
 
-**Liegt ein Prozesssteckbrief vor,** beschreibe den Prozess nicht neu. Übernimm ihn nach [references/steckbrief.md](references/steckbrief.md) und fahre mit Schritt 2 fort.
+Der Prozessname genügt als Eingabe. Ein Prozesssteckbrief ist freiwillig: Er sammelt vorab Rollen, Systeme, Regeln und offene Fragen und sorgt so für ein besseres Prozessverständnis. Verlange ihn nie.
 
-Sonst schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
+| Was der Nutzer mitbringt | So gehst du vor |
+|---|---|
+| Prozesssteckbrief als Datei oder Text | Nicht neu beschreiben. Nach [references/steckbrief.md](references/steckbrief.md) übernehmen und mit Schritt 2 fortfahren |
+| Beschreibung, Dokumente, Links oder nur der Prozessname | Prozess wie unten beschreiben, Lücken als Annahme kennzeichnen |
+| Steckbrief erwähnt, aber nicht vorhanden, Prozess bekannt | In einem Satz sagen, dass kein Steckbrief vorliegt, und wie in der Zeile darüber weitermachen |
+| Weder Steckbrief noch Prozess erkennbar | Nur eine Frage stellen: "Um welchen Prozess geht es? Der Name reicht, einen Steckbrief kannst du mitgeben, er ist aber nicht nötig." |
+
+Ohne Steckbrief schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
 
 1. **Zusammenfassung** in 2 bis 3 Sätzen: Zweck, Beteiligte, erfülltes Kundenbedürfnis.
 2. **e2e-Rahmen**, vor den Einzelschritten festzulegen:
@@ -62,7 +69,12 @@ Sonst schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
    - bei Nachrichten: Richtung und Inhalt, z. B. "IT → Organisation: Vorgeprüfter Antrag"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Antrag übertragen"
 
-Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den drei Pools Kunde, IT und Organisation dargestellt wird, und frage, ob du das Modell erstellen sollst. Hat er die Modelldatei bereits ausdrücklich verlangt, fahre ohne Rückfrage fort.
+Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den drei Pools Kunde, IT und Organisation dargestellt wird, und lass ihn wählen:
+
+1. **Modell direkt erstellen** auf Grundlage dieser Beschreibung
+2. **Zuerst einen Prozesssteckbrief erstellen,** wenn er den Prozess genauer verstehen oder Annahmen klären möchte
+
+Hat er das Modell bereits ausdrücklich verlangt, fahre ohne Rückfrage mit Schritt 2 fort. Biete den Steckbrief höchstens einmal je Unterhaltung an. Wählt der Nutzer ihn, nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch.
 
 ## Schritt 2: Modell und Diagramm erzeugen
 
@@ -107,7 +119,8 @@ Nenne dem Nutzer kurz:
 - das Ergebnis der Prüfung und alle getroffenen Annahmen, auch dazu, was ein System selbst erledigt
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
+- falls das Modell ohne Steckbrief entstanden ist, auf vielen Annahmen beruht und du ihn noch nicht angeboten hast: in einem Satz, dass ein Prozesssteckbrief sie klären kann
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KOI, Version 1.0“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KOI, Version 1.1“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.
