@@ -68,7 +68,7 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 
 - `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
 - `bpmn-adonis-koi-Z-claude.zip`: der KOI-Skill mit eigener Versionsnummer
-- `bpmn-adonis-co-Y-agensi.zip`: für Agensi unter dem Namen „BPMN Diagram for ADONIS (Customer/Organisation)“ mit eigener Versionsnummer, Unterschiede siehe `agensi.py`. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen, deshalb steckt die Diagrammseite im Skript. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet zeigt die Seite die „Offline view (SVG)“.
+- `bpmn-adonis-co-Y-agensi.zip`: für Agensi unter dem Namen „BPMN Diagram for ADONIS (Customer/Organisation)“ mit eigener Versionsnummer, Unterschiede siehe `agensi.py`. Über den Agensi-MCP kommt der Skill nur als Text an, deshalb verlangt seine Anleitung, beide Skripte unverändert im selben Ordner zu speichern und die Prüfsummen zu vergleichen. Im Skript steckt dafür eine kleine Diagrammseite. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet braucht es `assets/vorschau.html` und zeigt die „Offline view (SVG)“.
 - `bpmn-adonis-ko-X-typingmind.zip`: für TypingMind, mit beiden Plugins, Anleitung und einem eigenen kurzen Skill aus `plugins/typingmind/skill`. Er enthält keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
 
 Die Nummer steht auch in `vorschau.html`, `ko_werkzeug.html` und `erstelle_modell.py`. Das Skript bricht ab, wenn sie nicht überall gleich ist.
