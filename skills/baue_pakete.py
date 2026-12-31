@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Baut alle Pakete des Skills mit seiner Versionsnummer.
+"""Baut alle Pakete der Skills mit ihrer Versionsnummer.
 
 Aufruf:  python3 skills/baue_pakete.py ZIELORDNER
 
 bpmn-adonis-ko-X-claude.zip       vollständiger Skill mit bpmn-js, z. B. für Claude Chat
 bpmn-adonis-co-Y-agensi.zip       Skill für Agensi mit eigenem Namen und eigener Version, siehe agensi.py
 bpmn-adonis-ko-X-typingmind.zip   Paket für TypingMind: Skill, beide Plugins, Anleitung
+bpmn-adonis-koi-Z-claude.zip      vollständiger Skill mit den Pools Kunde, IT und Organisation, nur für Claude
 
 TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
 plugins/typingmind/skill, dort zeichnet immer das Plugin.
@@ -21,6 +22,7 @@ import agensi
 
 HIER = Path(__file__).resolve().parent
 SKILL = HIER / "bpmn-adonis-ko"
+SKILL_KOI = HIER / "bpmn-adonis-koi"
 PLUGINS = HIER.parent / "plugins" / "typingmind"
 
 
@@ -36,12 +38,12 @@ def packe(dateien):
     return puffer.getvalue()
 
 
-def skill(fuer_agensi=False):
+def skill(fuer_agensi=False, ordner=SKILL):
     dateien = {}
-    for datei in sorted(SKILL.rglob("*")):
-        teile = datei.relative_to(SKILL).parts
+    for datei in sorted(ordner.rglob("*")):
+        teile = datei.relative_to(ordner).parts
         if datei.is_file() and "__pycache__" not in teile and not (fuer_agensi and "bpmn-js" in teile):
-            dateien["/".join((SKILL.name, *teile))] = lies(datei)
+            dateien["/".join((ordner.name, *teile))] = lies(datei)
     return packe(agensi.anpassen(dateien, version()) if fuer_agensi else dateien)
 
 
@@ -53,11 +55,13 @@ def skill_typingmind(v):
     return packe({f"{name}/SKILL.md": text.encode("utf-8"), f"{name}/LICENSE": lies(SKILL / "LICENSE")})
 
 
-def version():
+def version(ordner=SKILL):
     """Versionsnummer aus SKILL.md, muss in allen Dateien gleich sein."""
-    nummer = re.search(r'version: "(.+?)"', lies(SKILL / "SKILL.md").decode("utf-8"))[1]
+    nummer = re.search(r'version: "(.+?)"', lies(ordner / "SKILL.md").decode("utf-8"))[1]
     for datei in ("SKILL.md", "assets/vorschau.html", "assets/ko_werkzeug.html", "scripts/erstelle_modell.py"):
-        gefunden = set(re.findall(r'V(?:ersion|ERSION)(?: = ")? ?(\d+(?:\.\d+)+)', lies(SKILL / datei).decode("utf-8")))
+        if not (ordner / datei).is_file() and ordner == SKILL_KOI:  # hat kein Werkzeug für Chats ohne Codeausführung
+            continue
+        gefunden = set(re.findall(r'V(?:ersion|ERSION)(?: = ")? ?(\d+(?:\.\d+)+)', lies(ordner / datei).decode("utf-8")))
         if gefunden != {nummer}:
             sys.exit(f"{datei}: Version {gefunden or 'fehlt'} statt {nummer}")
     return nummer
@@ -72,6 +76,7 @@ def main():
     anleitung = lies(PLUGINS / "ANLEITUNG.txt").decode("utf-8").replace("%%VERSION%%", v)
     pakete = {
         f"bpmn-adonis-ko-{v}-claude.zip": skill(),
+        f"bpmn-adonis-koi-{version(SKILL_KOI)}-claude.zip": skill(ordner=SKILL_KOI),
         f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
         f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
