@@ -4,12 +4,12 @@ description: Erstellt Prozessbeschreibungen und ADONIS-importierbare BPMN-2.0-Mo
 license: MIT, siehe LICENSE. Für bpmn-js in assets/bpmn-js gilt die eigene Lizenz dort.
 compatibility: Braucht Codeausführung mit Python ab 3.8, ohne Zusatzpakete, z. B. Claude Chat mit Codeausführung oder Claude Code.
 metadata:
-  version: "1.1"
+  version: "1.2"
 ---
 
 # BPMN ADONIS KOI: Modelle mit Kunde, Organisation und IT
 
-Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KOI, Version 1.1. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
+Du beschreibst Verwaltungsprozesse und modellierst sie in BPMN 2.0 so, dass die Datei in ADONIS importiert werden kann. Dieser Skill heißt BPMN ADONIS KOI, Version 1.2. Nenne sie, wenn der Nutzer nach der Version fragt. Pfade in dieser Anleitung beziehen sich auf den Ordner dieses Skills, Ausgabedateien auf das Arbeitsverzeichnis des Nutzers.
 
 ## Grundsätze
 
@@ -47,12 +47,14 @@ Der Prozessname genügt als Eingabe. Ein Prozesssteckbrief ist freiwillig: Er sa
 
 | Was der Nutzer mitbringt | So gehst du vor |
 |---|---|
-| Prozesssteckbrief als Datei oder Text | Nicht neu beschreiben. Nach [references/steckbrief.md](references/steckbrief.md) übernehmen und mit Schritt 2 fortfahren |
+| Prozesssteckbrief als Datei oder Text | Nicht neu beschreiben. Nach [references/steckbrief.md](references/steckbrief.md) übernehmen, die Schritte des Regelfalls als kurze nummerierte Liste mit Pool und Lane zeigen und mit Schritt 2 fortfahren |
 | Beschreibung, Dokumente, Links oder nur der Prozessname | Prozess wie unten beschreiben, Lücken als Annahme kennzeichnen |
 | Steckbrief erwähnt, aber nicht vorhanden, Prozess bekannt | In einem Satz sagen, dass kein Steckbrief vorliegt, und wie in der Zeile darüber weitermachen |
 | Weder Steckbrief noch Prozess erkennbar | Nur eine Frage stellen: "Um welchen Prozess geht es? Der Name reicht, einen Steckbrief kannst du mitgeben, er ist aber nicht nötig." |
 
-Ohne Steckbrief schreibe die Beschreibung fachlich und sachlich in dieser Gliederung:
+**Die Beschreibung steht immer sichtbar in deiner Antwort, bevor du das Skript startest.** Das gilt auch, wenn der Nutzer das Modell sofort verlangt. Er soll den Ablauf lesen und prüfen können. Sie nur in Gedanken, in der Schrittliste oder in einer Datei anzulegen, reicht nicht, und eine Liste der Annahmen ersetzt sie nicht.
+
+Schreibe sie ohne Steckbrief fachlich und sachlich in dieser Gliederung:
 
 1. **Zusammenfassung** in 2 bis 3 Sätzen: Zweck, Beteiligte, erfülltes Kundenbedürfnis.
 2. **e2e-Rahmen**, vor den Einzelschritten festzulegen:
@@ -69,14 +71,18 @@ Ohne Steckbrief schreibe die Beschreibung fachlich und sachlich in dieser Gliede
    - bei Nachrichten: Richtung und Inhalt, z. B. "IT → Organisation: Vorgeprüfter Antrag"
    - bei jedem Lane-Wechsel innerhalb eines Pools: ein Zwischenereignis als eigener Eintrag, benannt mit Objekt und Partizip Perfekt, z. B. "Antrag übertragen"
 
-Sage dem Nutzer danach, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den drei Pools Kunde, IT und Organisation dargestellt wird, und lass ihn wählen:
+Hat der Nutzer das Modell bereits verlangt, z. B. mit "als KOI-Modell" oder "erstelle das Modell", gib die Beschreibung aus und fahre in derselben Antwort ohne Rückfrage mit Schritt 2 fort.
+
+Sonst sage ihm nach der Beschreibung, dass der Prozess als ADONIS-kompatibles BPMN-Modell mit den drei Pools Kunde, IT und Organisation dargestellt wird, und lass ihn wählen:
 
 1. **Modell direkt erstellen** auf Grundlage dieser Beschreibung
 2. **Zuerst einen Prozesssteckbrief erstellen,** wenn er den Prozess genauer verstehen oder Annahmen klären möchte
 
-Hat er das Modell bereits ausdrücklich verlangt, fahre ohne Rückfrage mit Schritt 2 fort. Biete den Steckbrief höchstens einmal je Unterhaltung an. Wählt der Nutzer ihn, nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch.
+Biete den Steckbrief höchstens einmal je Unterhaltung an. Wählt der Nutzer ihn, nutze den Skill `process-profile`, falls er vorhanden ist, und mache danach mit dem fertigen Steckbrief weiter. Fehlt der Skill, sage das und kläre stattdessen die wichtigsten Annahmen im Gespräch.
 
 ## Schritt 2: Modell und Diagramm erzeugen
+
+Voraussetzung: Die Beschreibung aus Schritt 1 steht bereits in der Unterhaltung.
 
 1. Schreibe die Schrittliste nach [references/schrittliste.md](references/schrittliste.md) und speichere sie als Textdatei in UTF-8 im temporären Ordner, z. B. `/tmp/schrittliste.txt`, nie im Zielordner. Sie ist nur ein Zwischenschritt: Stelle sie nicht bereit und erwähne sie nicht, außer der Nutzer fragt danach. Für die Beschreibungen der Aufgaben gilt [references/dokumentation.md](references/dokumentation.md).
 2. Führe das mitgelieferte Skript aus, unter Windows gegebenenfalls mit `py` statt `python3`:
@@ -114,13 +120,13 @@ Die Seite dient zum Ansehen, nicht zum Bearbeiten. In ADONIS können Farben und 
 
 ## Schritt 4: Übergeben
 
-Nenne dem Nutzer kurz:
+Steht die Prozessbeschreibung noch nicht in der Unterhaltung, beginne die Antwort damit. Nenne dem Nutzer danach kurz:
 
 - das Ergebnis der Prüfung und alle getroffenen Annahmen, auch dazu, was ein System selbst erledigt
 - den Import in ADONIS: **Datei → Importieren → BPMN 2.0 Import**, dann die `.bpmn`-Datei auswählen
 - dass die Beschreibungen in ADONIS über das Info-Symbol an jeder Aufgabe zu sehen sind
 - falls das Modell ohne Steckbrief entstanden ist, auf vielen Annahmen beruht und du ihn noch nicht angeboten hast: in einem Satz, dass ein Prozesssteckbrief sie klären kann
 - als Dateien nur die `.bpmn`- und die `.html`-Datei
-- als letzte Zeile: „Erstellt mit BPMN ADONIS KOI, Version 1.1“
+- als letzte Zeile: „Erstellt mit BPMN ADONIS KOI, Version 1.2“
 
 Behaupte nicht, der Import sei getestet, wenn du ihn nicht selbst gesehen hast.

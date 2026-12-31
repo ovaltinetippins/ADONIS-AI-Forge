@@ -22,7 +22,7 @@ import pruefe_bpmn
 SKILL = Path(__file__).resolve().parent.parent
 BOC = "http://www.boc-group.com"
 OMG = "http://www.omg.org/spec/"
-VERSION = "1.1"
+VERSION = "1.2"
 ANHANG = ("EINGABE", "AUSGABE")
 # Von oben nach unten
 POOLS = {"KUNDE": "Kunde", "IT": "IT", "ORGANISATION": "Organisation"}
@@ -582,6 +582,7 @@ def uebergabe(ziel, seite):
   2. Aufruf, nur diese Datei: {seite.resolve()}
   Die .html-Datei muss die letzte sein, sonst sieht der Nutzer kein Diagramm.
 
+Der Nutzer muss die Prozessbeschreibung mit allen Schritten im Chat lesen können. Fehlt sie dort noch, gib sie jetzt zuerst aus.
 Die Schrittliste (.txt) weder bereitstellen noch erwähnen.
 Letzte Zeile der Antwort: Erstellt mit BPMN ADONIS KOI, Version {VERSION}""")
 
