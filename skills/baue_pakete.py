@@ -7,6 +7,7 @@ bpmn-adonis-ko-X-claude.zip       vollständiger Skill mit bpmn-js, z. B. für C
 bpmn-adonis-co-Y-agensi.zip       Skill für Agensi mit eigenem Namen und eigener Version, siehe agensi.py
 bpmn-adonis-ko-X-typingmind.zip   Paket für TypingMind: Skill, beide Plugins, Anleitung
 bpmn-adonis-koi-Z-claude.zip      vollständiger Skill mit den Pools Kunde, IT und Organisation, nur für Claude
+moritz-M-claude.zip               Interview zur Prozessaufnahme, übergibt an die anderen Skills
 
 TypingMind erhält einen eigenen kurzen Skill ohne Skripte und XML-Vorlagen aus
 plugins/typingmind/skill, dort zeichnet immer das Plugin.
@@ -23,6 +24,7 @@ import agensi
 HIER = Path(__file__).resolve().parent
 SKILL = HIER / "bpmn-adonis-ko"
 SKILL_KOI = HIER / "bpmn-adonis-koi"
+SKILL_MORITZ = HIER / "moritz"
 PLUGINS = HIER.parent / "plugins" / "typingmind"
 
 
@@ -59,7 +61,7 @@ def version(ordner=SKILL):
     """Versionsnummer aus SKILL.md, muss in allen Dateien gleich sein."""
     nummer = re.search(r'version: "(.+?)"', lies(ordner / "SKILL.md").decode("utf-8"))[1]
     for datei in ("SKILL.md", "assets/vorschau.html", "assets/ko_werkzeug.html", "scripts/erstelle_modell.py"):
-        if not (ordner / datei).is_file() and ordner == SKILL_KOI:  # hat kein Werkzeug für Chats ohne Codeausführung
+        if not (ordner / datei).is_file() and ordner != SKILL:  # KOI hat kein Werkzeug für Chats ohne Codeausführung, Moritz besteht nur aus Text
             continue
         gefunden = set(re.findall(r'V(?:ersion|ERSION)(?: = ")? ?(\d+(?:\.\d+)+)', lies(ordner / datei).decode("utf-8")))
         if gefunden != {nummer}:
@@ -77,6 +79,7 @@ def main():
     pakete = {
         f"bpmn-adonis-ko-{v}-claude.zip": skill(),
         f"bpmn-adonis-koi-{version(SKILL_KOI)}-claude.zip": skill(ordner=SKILL_KOI),
+        f"moritz-{version(SKILL_MORITZ)}-claude.zip": skill(ordner=SKILL_MORITZ),
         f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
         f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
