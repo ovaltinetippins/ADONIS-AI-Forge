@@ -1,92 +1,60 @@
 # Vorlage für das Interviewprotokoll
 
-Das Protokoll trägt das Interview zum nächsten Skill, notfalls in einen neuen Chat. Es muss deshalb ohne das Gespräch verständlich sein.
+Das Protokoll dient der Nachvollziehbarkeit: Wer nicht dabei war, soll schnell verstehen, was gefragt und geantwortet wurde. Alle Einzelheiten für die Dokumentation sammelt der Steckbrief, nicht das Protokoll.
 
-- **Stand** ist bei jeder Angabe genau einer dieser Werte:
-  - **bestätigt**: Der Nutzer hat es gesagt oder ausdrücklich zugestimmt.
-  - **Annahme**: Es stammt aus der Skizze oder deinem Vorschlag, und der Nutzer hat es nicht bestätigt.
-  - **unbekannt**: Danach wurde gefragt, der Nutzer weiß es nicht oder hat es übersprungen.
-  - **nicht gefragt**: Das Thema kam nicht vor.
-- Stammt eine Angabe aus einer Unterlage, nenne sie dahinter. Weichen Praxis und Unterlage voneinander ab, stehen beide dort, mit dem Zusatz "Widerspruch".
-- Schreibe nahe an den Worten des Nutzers, ohne Bewertung. Keine Personennamen, Kontaktdaten oder Falldaten.
-- Tabellen ohne Inhalt bekommen eine Zeile mit "keine", "unbekannt" oder "nicht gefragt".
-- Bei einem Zwischenstand bleibt "Stand des Interviews" auf "unterbrochen" und nennt die nächste offene Frage.
+- **Leicht lesbar:** kurze Sätze, keine Tabellen, keine IDs, keine Fachbegriffe der Modellierung.
+- **Fragen und Antworten in der Reihenfolge des Gesprächs**, nach Themen gegliedert. Kürze Füllwörter, Wiederholungen und deine Zwischenbemerkungen heraus. Gehören Nachfragen zusammen, fasse sie zu einer Frage und einer Antwort zusammen.
+- **Inhalt nicht verändern:** Bleibe nahe an den Worten des Nutzers. Keine Aussage weglassen, ergänzen oder bewerten.
+- **Kennzeichnen, was nicht vom Nutzer stammt:** "(Annahme)" für unbestätigte Vorschläge von dir, "(unbekannt)" für Fragen, die er nicht beantworten konnte, "(Widerspruch)" mit beiden Angaben, wenn Praxis und Unterlage voneinander abweichen.
+- Keine Personennamen, Kontaktdaten oder Falldaten.
+- Abschnitte ohne Inhalt weglassen, ebenso Themen, nach denen nicht gefragt wurde.
+- Bei einer Unterbrechung ersetzt eine Zeile "**Stand:** unterbrochen, nächste Frage: …" das Wort "abgeschlossen".
 
 Übernimm den Aufbau ab hier:
 
 ```markdown
 # Interviewprotokoll: [Prozessname]
 
-| Feld | Wert |
-| :--- | :--- |
-| Datum | |
-| Befragte Rolle | |
-| Aufgenommen | heutiger Ablauf (Ist) |
-| Unterlagen | |
-| Stand des Interviews | abgeschlossen oder unterbrochen in Phase X, nächste Frage: |
-| Erstellt mit | Moritz, Version 1.0 |
+**Datum:** [Datum]
+**Befragte Rolle:** [Rolle]
+**Gegenstand:** heutiger Ablauf
+**Unterlagen:** [Titel oder keine]
+**Stand:** abgeschlossen
 
-Angaben mit "bestätigt" stammen aus dem Interview. "Annahme" ist ein unbestätigter Vorschlag. "Unbekannt" wurde bereits gefragt und konnte nicht beantwortet werden.
+## Das Wichtigste in Kürze
 
-## 1 Rahmen
+[2 bis 3 Sätze: Womit beginnt der Prozess, wer macht was, womit endet er.]
 
-| Thema | Angabe | Stand |
-| :--- | :--- | :--- |
-| Zweck | | |
-| Auslöser | | |
-| Eingangswege | | |
-| Ergebnis im Regelfall | | |
-| Andere mögliche Enden | | |
-| Gehört nicht dazu | | |
+**Normalfall**
 
-## 2 Beteiligte und IT-Systeme
+1. [Schritt] ([Rolle], [System])
 
-| Rolle, Stelle oder System | Art (Kunde, Organisation, extern, IT-System) | Aufgabe im Prozess | Stand |
-| :--- | :--- | :--- | :--- |
+**Abweichungen**
 
-## 3 Ablauf im Regelfall
+- [Fall]: [was dann geschieht]
 
-| Nr. | Schritt | Wer | Was geschieht | Womit | Unterlagen hinein | Unterlagen heraus | Übergabe an und wie | Stand |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+**Beteiligte**
 
-## 4 Entscheidungen und Abweichungen
+- [Rolle oder Stelle]: [Aufgabe]
 
-| Bei Schritt | Frage oder Ereignis | Was geschieht in jedem Fall | Regelfall | Stand |
-| :--- | :--- | :--- | :--- | :--- |
+**IT-Systeme**
 
-Ausgeklammerte seltene Fälle:
+- [Name]: [wofür]
 
-## 5 Fristen
+**Noch offen**
 
-| Frist | Dauer | Beginnt mit | Was geschieht danach | Stand |
-| :--- | :--- | :--- | :--- | :--- |
+- [Frage], klären kann es: [Rolle oder Stelle]
 
-## 6 Regeln, Verantwortung und Datenschutz
+## Fragen und Antworten
 
-| Thema | Angabe | Stand |
-| :--- | :--- | :--- |
-| Rechtsgrundlagen und Vorgaben | | |
-| Entscheidungsbefugnis | | |
-| Vier-Augen-Prinzip und Freigaben | | |
-| Arten personenbezogener Daten | | |
-| Besonders sensible Daten | | |
-| Zugriff | | |
-| Aufbewahrung und Löschung | | |
+### [Thema, z. B. Zuständigkeit]
 
-## 7 Zahlen und bekannte Probleme
+**Frage:** Woran erkennen Sie, ob Sie zuständig sind?
+**Antwort:** An der Adresse.
 
-| Thema | Angabe | Stand |
-| :--- | :--- | :--- |
-| Fallzahl | | |
-| Dauer | | |
-| Bekannte Probleme, wie geschildert | | |
+---
 
-## 8 Offene Punkte
-
-| Nr. | Offene Frage | Bei Schritt | Wer kann sie klären |
-| :--- | :--- | :--- | :--- |
-
-## 9 Weitere Angaben
-
-Alles Prozessrelevante aus dem Gespräch, das oben nicht passt.
+Erstellt mit Moritz, Version 1.1
 ```
+
+Setze am Ende der Kopfzeilen und jeder Zeile "Frage" zwei Leerzeichen, damit der Umbruch erhalten bleibt.
