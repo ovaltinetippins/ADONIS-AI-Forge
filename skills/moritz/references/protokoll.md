@@ -39,7 +39,7 @@ Das Protokoll dient der Nachvollziehbarkeit: Wer nicht dabei war, soll schnell v
 
 **IT-Systeme**
 
-- [Name]: [wofür]
+- [konkreter Name, sonst "Fachverfahren, Name unbekannt"]: [wofür]
 
 **Noch offen**
 
@@ -54,7 +54,7 @@ Das Protokoll dient der Nachvollziehbarkeit: Wer nicht dabei war, soll schnell v
 
 ---
 
-Erstellt mit Moritz, Version 1.2
+Erstellt mit Moritz, Version 1.3
 ```
 
 Setze am Ende der Kopfzeilen und jeder Zeile "Frage" zwei Leerzeichen, damit der Umbruch erhalten bleibt.
