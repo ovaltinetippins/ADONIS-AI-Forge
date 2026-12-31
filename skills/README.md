@@ -5,6 +5,7 @@ Skills nach dem offenen Format [Agent Skills](https://agentskills.io/specificati
 | Skill | Zweck |
 |---|---|
 | [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen und Dokumenten. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
+| [Process Profile](process-profile/SKILL.md) (`process-profile`) | Prozesssteckbriefe für Verwaltungsprozesse nach fester Vorlage erstellen, ändern und prüfen. Entspricht dem Copilot-Agenten `Steckbrief`. |
 
 ## Installation
 
@@ -61,9 +62,17 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 - bpmn-js hat eine [eigene Lizenz](bpmn-adonis-ko/assets/bpmn-js/LICENSE). Das bpmn.io-Logo in der Ecke des Diagramms darf nicht entfernt, verändert oder verdeckt werden.
 - Fehlt der Ordner `assets/bpmn-js`, zeigt die Seite die eigene Zeichnung, die Offline view (SVG). Die BPMN-Datei ist in beiden Fällen gleich.
 
+## Process Profile
+
+Installation wie oben, mit dem Ordner `process-profile` statt `bpmn-adonis-ko`. Beispiel für einen Aufruf:
+
+> Erstelle einen Steckbrief für den Prozess „Bewohnerparkausweis beantragen" aus diesen Notizen.
+
+Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief.md`. `scripts/pruefe_steckbrief.py` prüft Aufbau, IDs, Ablauf, Nachrichtenflüsse und Quellenangaben und braucht nur Python ab 3.8. `assets/Steckbrief_Template.md` ist eine Kopie von `templates/Steckbrief_Template.md`. Änderungen an der Vorlage in beiden Dateien vornehmen.
+
 ## Pakete und Version
 
-`python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete mit der Versionsnummer aus `SKILL.md`:
+`python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete von BPMN ADONIS KO mit der Versionsnummer aus `SKILL.md`:
 
 - `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
 - `bpmn-adonis-co-Y-agensi.zip`: für Agensi unter dem Namen „BPMN Diagram for ADONIS (Customer/Organisation)“ mit eigener Versionsnummer, Unterschiede siehe `agensi.py`. Dort läuft jedes Skript allein und kann keine anderen Dateien des Pakets lesen, deshalb steckt die Diagrammseite im Skript. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet zeigt die Seite die „Offline view (SVG)“.
