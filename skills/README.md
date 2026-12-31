@@ -5,7 +5,7 @@ Skills nach dem offenen Format [Agent Skills](https://agentskills.io/specificati
 | Skill | Zweck |
 |---|---|
 | [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen und Dokumenten. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
-| [BPMN ADONIS KOI](bpmn-adonis-koi/SKILL.md) (`bpmn-adonis-koi`) | Wie BPMN ADONIS KO, zusätzlich mit dem Pool IT und einer Lane je System. Der Prozessname genügt, ein Prozesssteckbrief ist freiwillig. Braucht Codeausführung, für TypingMind gibt es ein eigenes Paket. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KOI`. |
+| [BPMN ADONIS KOI](bpmn-adonis-koi/SKILL.md) (`bpmn-adonis-koi`) | Wie BPMN ADONIS KO, zusätzlich mit dem Pool IT und einer Lane je System. Der Prozessname genügt, ein Prozesssteckbrief ist freiwillig. Braucht Codeausführung, für TypingMind gibt es eine eigene Fassung. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KOI`. |
 | [Moritz](moritz/SKILL.md) (`moritz`) | Führt ein Interview zur Prozessaufnahme, ausgehend von einer groben Ablaufskizze, und schreibt ein Interviewprotokoll. Den Steckbrief erstellt danach `process-profile`, das Modell `bpmn-adonis-ko` oder `bpmn-adonis-ko-pro`, sofern installiert. Beruht auf dem Copilot-Agenten `Moritz`. |
 
 ## Installation
@@ -54,8 +54,8 @@ In den Einstellungen „Codeausführung und Dateierstellung“ einschalten und d
 Ohne Codeausführung schreibt der Skill eine kurze Schrittliste. Daraus werden Diagramm und BPMN-Datei auf einem von zwei Wegen:
 
 - **Seite:** [ko_werkzeug.html](bpmn-adonis-ko/assets/ko_werkzeug.html) im Browser öffnen, die Schrittliste einfügen und auf „Diagramm zeichnen“ klicken. Die Seite braucht kein Internet. Im Skill-Ordner zeichnet sie mit bpmn-js. Als einzelne Datei mit eingebautem bpmn-js gibt es sie als [ko_werkzeug_bpmnio.html](../plugins/typingmind/ko_werkzeug_bpmnio.html).
-- **TypingMind-Plugin:** [plugin-bpmnio-view.json](../plugins/typingmind/plugin-bpmnio-view.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. Das Diagramm erscheint dann direkt im Chat. [plugin-offline-view.json](../plugins/typingmind/plugin-offline-view.json) ist dasselbe Plugin ohne bpmn-js, mit der Offline view (SVG). Nur eines der beiden Plugins einschalten.
-- **KOI:** Die Seite [koi_werkzeug.html](../plugins/typingmind/koi_werkzeug.html) und die Plugins mit der Funktion `koi_modell_anzeigen` funktionieren genauso. Die Plugins entstehen beim Bauen der Pakete.
+- **TypingMind-Plugin:** Ein Plugin zeichnet die Modelle aller BPMN-ADONIS-Skills direkt im Chat. [plugin-bpmnio-view.json](../plugins/typingmind/plugin-bpmnio-view.json) über „Create new plugin“ und „Import plugin from JSON“ einbinden. [plugin-offline-view.json](../plugins/typingmind/plugin-offline-view.json) ist dasselbe Plugin ohne bpmn-js, mit der Offline view (SVG). Nur eines der beiden einschalten, dazu den Skill, die Toolbox ausschalten.
+- **KOI:** Die Seite dafür ist [koi_werkzeug.html](../plugins/typingmind/koi_werkzeug.html).
 
 ## bpmn.io view und Offline view (SVG)
 
@@ -70,9 +70,9 @@ Kann der Agent Code ausführen, zeichnet [bpmn-js](https://github.com/bpmn-io/bp
 
 - `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
 - `bpmn-adonis-koi-Z-claude.zip`: der KOI-Skill mit eigener Versionsnummer
-- `bpmn-adonis-koi-Z-typingmind.zip`: der KOI-Skill für TypingMind, aufgebaut wie das Paket für KO, mit eigenem Skill aus `plugins/typingmind/skill-koi`. `koi_werkzeug.html` muss dieselben Modelle liefern wie `bpmn-adonis-koi/scripts/erstelle_modell.py`, Änderungen gehören in beide Dateien.
 - `moritz-M-claude.zip`: der Interview-Skill mit eigener Versionsnummer
 - `bpmn-adonis-co-Y-agensi.zip`: für Agensi unter dem Namen „BPMN Diagram for ADONIS (Customer/Organisation)“ mit eigener Versionsnummer, Unterschiede siehe `agensi.py`. Über den Agensi-MCP kommt der Skill nur als Text an, deshalb verlangt seine Anleitung, beide Skripte unverändert im selben Ordner zu speichern und die Prüfsummen zu vergleichen. Im Skript steckt dafür eine kleine Diagrammseite. Es lädt bpmn-js als npm-Paket für die „bpmn.io view“. Ohne Internet braucht es `assets/vorschau.html` und zeigt die „Offline view (SVG)“.
-- `bpmn-adonis-ko-X-typingmind.zip`: für TypingMind, mit beiden Plugins, Anleitung und einem eigenen kurzen Skill aus `plugins/typingmind/skill`. Er enthält keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
+- `bpmn-adonis-ko-X-typingmind-skill.zip` und `bpmn-adonis-koi-Z-typingmind-skill.zip`: eigene kurze Skills für TypingMind aus `plugins/typingmind/skill` und `skill-koi`. Sie enthalten keine Skripte, weil die KI sie dort nur liest und sonst nachbaut.
+- `bpmn-adonis-plugin-P-….json`: das gemeinsame Plugin für TypingMind in beiden Ansichten, mit eigener Versionsnummer in `plugins/typingmind/baue_plugin.py`. `ko_werkzeug.html` und `koi_werkzeug.html` müssen dieselben Modelle liefern wie `erstelle_modell.py` des jeweiligen Skills, Änderungen gehören in beide Dateien.
 
 Die Nummer steht auch in `vorschau.html`, `ko_werkzeug.html` und `erstelle_modell.py`. Das Skript bricht ab, wenn sie nicht überall gleich ist.

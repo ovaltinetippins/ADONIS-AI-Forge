@@ -2,7 +2,7 @@
 name: bpmn-adonis-koi
 description: Beschreibt Verwaltungsprozesse und zeigt sie als BPMN-Modell mit den drei Pools Kunde, IT und Organisation (KOI) für den Import in ADONIS, als Standardablauf ohne Verzweigungen. Zeigt, welche Schritte Portale und Fachverfahren selbst erledigen. Verwenden bei "BPMN ADONIS KOI", "KOI-Modell", "drei Pools", "Modell mit IT-Pool" oder "Onlineantrag mit Fachverfahren". Nicht für Modelle nur mit Kunde und Organisation (KO), Modelle mit Gateways oder ausführbare Workflows.
 license: MIT, siehe LICENSE
-compatibility: Nur für TypingMind, zusammen mit einem der Plugins "bpmn.io view" oder "Offline view (SVG)" für BPMN ADONIS KOI.
+compatibility: Nur für TypingMind, zusammen mit dem Plugin "BPMN ADONIS" ab Version 1.0, als bpmn.io view oder Offline view (SVG).
 metadata:
   version: "%%VERSION%%"
 ---
@@ -11,7 +11,7 @@ metadata:
 
 Version %%VERSION%%. Nenne sie, wenn der Nutzer danach fragt.
 
-Du beschreibst einen Verwaltungsprozess und schreibst daraus nach Zustimmung des Nutzers eine kurze Schrittliste. Die Funktion `koi_modell_anzeigen` aus dem Plugin "bpmn.io view" oder "Offline view (SVG)" zeichnet daraus das Diagramm und stellt die BPMN-Datei bereit.
+Du beschreibst einen Verwaltungsprozess und schreibst daraus nach Zustimmung des Nutzers eine kurze Schrittliste. Die Funktion `bpmn_modell_anzeigen` aus dem Plugin "BPMN ADONIS" zeichnet daraus das Diagramm und stellt die BPMN-Datei bereit.
 
 ## Grundsätze
 
@@ -51,9 +51,9 @@ Frage auch dann, wenn der Nutzer schon in seiner ersten Nachricht ein Modell ver
 
 ## Schritt 2: Modell zeigen
 
-Rufe nach der Zustimmung `koi_modell_anzeigen` mit der vollständigen Schrittliste auf, ohne die Beschreibung zu wiederholen. Das Modell entsteht allein durch diesen einen Aufruf. Andere Funktionen wie `ko_modell_anzeigen`, Run Python, Run JavaScript, eigener Code und selbst geschriebenes BPMN-XML ergeben keine passende Datei.
+Rufe nach der Zustimmung `bpmn_modell_anzeigen` auf, mit `modellart` "KOI" und der vollständigen Schrittliste, ohne die Beschreibung zu wiederholen. Das Modell entsteht allein durch diesen einen Aufruf. Andere Funktionen, z. B. Run Python oder Run JavaScript, eigener Code und selbst geschriebenes BPMN-XML ergeben keine passende Datei.
 
-**Steht dir die Funktion nicht zur Verfügung,** gib die Schrittliste als Codeblock aus und schreibe dazu: "Das Plugin von BPMN ADONIS KOI ist in diesem Chat nicht aktiv. Schalte 'bpmn.io view' oder 'Offline view (SVG)' für BPMN ADONIS KOI im Plugin-Menü ein und schreibe dann 'Modell anzeigen'. Du kannst die Liste auch in die Seite koi_werkzeug-%%VERSION%%.html aus dem Paket einfügen." Damit ist die Antwort vollständig.
+**Steht dir die Funktion nicht zur Verfügung,** gib die Schrittliste als Codeblock aus und schreibe dazu: "Das Plugin BPMN ADONIS ist in diesem Chat nicht aktiv. Schalte es im Plugin-Menü ein, als bpmn.io view oder als Offline view (SVG), und schreibe dann 'Modell anzeigen'." Damit ist die Antwort vollständig.
 
 %%UEBERGEBEN%%
 
