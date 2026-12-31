@@ -8,6 +8,7 @@ bpmn-adonis-co-Y-agensi.zip       Skill für Agensi mit eigenem Namen und eigene
 bpmn-adonis-ko-X-typingmind.zip   Paket für TypingMind: Skill, beide Plugins, Anleitung
 bpmn-adonis-koi-Z-claude.zip      vollständiger Skill mit den Pools Kunde, IT und Organisation, für Claude
 bpmn-adonis-koi-Z-typingmind.zip  derselbe Skill für TypingMind, aufgebaut wie das Paket für KO
+moritz-M-claude.zip               Interview zur Prozessaufnahme, übergibt an die anderen Skills
 
 TypingMind erhält eigene kurze Skills ohne Skripte und XML-Vorlagen aus
 plugins/typingmind/skill und skill-koi, dort zeichnet immer das Plugin.
@@ -26,6 +27,7 @@ import baue_plugin
 HIER = Path(__file__).resolve().parent
 SKILL = HIER / "bpmn-adonis-ko"
 SKILL_KOI = HIER / "bpmn-adonis-koi"
+SKILL_MORITZ = HIER / "moritz"
 PLUGINS = HIER.parent / "plugins" / "typingmind"
 
 
@@ -89,7 +91,7 @@ def version(ordner=SKILL):
     """Versionsnummer aus SKILL.md, muss in allen Dateien gleich sein."""
     nummer = re.search(r'version: "(.+?)"', lies(ordner / "SKILL.md").decode("utf-8"))[1]
     for datei in ("SKILL.md", "assets/vorschau.html", "assets/ko_werkzeug.html", "scripts/erstelle_modell.py"):
-        if not (ordner / datei).is_file() and ordner == SKILL_KOI:  # hat kein Werkzeug für Chats ohne Codeausführung
+        if not (ordner / datei).is_file() and ordner != SKILL:  # KOI hat kein Werkzeug für Chats ohne Codeausführung, Moritz besteht nur aus Text
             continue
         gefunden = set(re.findall(r'V(?:ersion|ERSION)(?: = ")? ?(\d+(?:\.\d+)+)', lies(ordner / datei).decode("utf-8")))
         if gefunden != {nummer}:
@@ -109,6 +111,7 @@ def main():
         f"bpmn-adonis-koi-{v_koi}-claude.zip": skill(ordner=SKILL_KOI),
         f"bpmn-adonis-koi-{v_koi}-typingmind.zip": typingmind_weitere(
             baue_plugin.KOI, "koi", PLUGINS / "skill-koi" / "SKILL.md", SKILL_KOI, v_koi, "Bewohnerparkausweis online beantragen"),
+        f"moritz-{version(SKILL_MORITZ)}-claude.zip": skill(ordner=SKILL_MORITZ),
         f"{agensi.NAME_AGENSI}-{agensi.VERSION}-agensi.zip": skill(fuer_agensi=True),
         f"bpmn-adonis-ko-{v}-typingmind.zip": packe({
             # Zeilenenden und BOM für den Windows-Editor
