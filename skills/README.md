@@ -6,6 +6,7 @@ Skills nach dem offenen Format [Agent Skills](https://agentskills.io/specificati
 |---|---|
 | [BPMN ADONIS KO](bpmn-adonis-ko/SKILL.md) (`bpmn-adonis-ko`) | Verwaltungsprozesse beschreiben und als BPMN-Modell mit den Pools Kunde und Organisation für ADONIS erstellen, als Standardablauf ohne Verzweigungen, mit Aufgabentypen, Nachrichtenereignissen, Fristen und Dokumenten. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KO`. |
 | [BPMN ADONIS KOI](bpmn-adonis-koi/SKILL.md) (`bpmn-adonis-koi`) | Wie BPMN ADONIS KO, zusätzlich mit dem Pool IT und einer Lane je System. Der Prozessname genügt, ein Prozesssteckbrief ist freiwillig. Braucht Codeausführung und ist für Claude gedacht. Entspricht dem Copilot-Agenten `ADONIS_BPMN_KOI`. |
+| [Process Profile](process-profile/SKILL.md) (`process-profile`) | Prozesssteckbriefe für Verwaltungsprozesse erstellen, ändern und prüfen, als Grundlage für Modelle und technische Workflows. |
 
 ## Installation
 
@@ -72,7 +73,7 @@ Der Steckbrief entsteht unter `Create_Steckbrief/[Prozessname]_Prozesssteckbrief
 
 ## Pakete und Version
 
-`python3 skills/baue_pakete.py ZIELORDNER` baut alle Pakete von BPMN ADONIS KO mit der Versionsnummer aus `SKILL.md`:
+`python3 skills/baue_pakete.py ZIELORDNER` baut die Pakete von BPMN ADONIS KO und KOI mit der Versionsnummer aus `SKILL.md`:
 
 - `bpmn-adonis-ko-X-claude.zip`: vollständiger Skill, z. B. für Claude Chat
 - `bpmn-adonis-koi-Z-claude.zip`: der KOI-Skill mit eigener Versionsnummer
